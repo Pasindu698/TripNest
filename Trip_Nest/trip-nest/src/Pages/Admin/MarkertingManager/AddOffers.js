@@ -158,12 +158,13 @@ export default function AddOffers() {
                 {errors.endDate ? <p className="text-sm text-red-600 mt-1">{errors.endDate}</p> : null}
                 </div>
                 <div>
-                <label className="block text-sm font-medium">Promotion discount (%)</label>
+                <label className="block text-sm font-medium">Promotion discount (%) <span className="text-red-500">*</span></label>
                 <input
                     type="number"
                     min={1}
                     max={100}
                     step={1}
+                    required
                     value={form.discountPercent}
                     onChange={(e) => {
                         const value = e.target.value;

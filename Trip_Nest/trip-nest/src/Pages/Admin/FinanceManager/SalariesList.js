@@ -535,13 +535,40 @@ export default function SalariesList() {
   // Expense PDF download (Budget Allocations)
   const downloadExpensesPDF = () => {
     const doc = new jsPDF();
-    doc.setFont("helvetica");
+    
+    // Add logo to header
+    const logoUrl = '/src/Assets/TripLOGO.png';
+    try {
+      doc.addImage(logoUrl, 'PNG', 20, 15, 15, 15);
+    } catch (error) {
+      console.log('Logo not found, continuing without logo');
+    }
+    
+    // Header with company info
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(139, 92, 246); // Purple color
+    doc.text("TripNest", 40, 20);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Travel Management System", 40, 28);
+    
+    // Trip name (you can customize this based on your needs)
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Trip: All Active Trips", 40, 36);
+    
+    // Report title
+    doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
-    doc.text("ALL MONEY ALLOCATIONS", 20, 20);
+    doc.setTextColor(0, 0, 0);
+    doc.text("ALL MONEY ALLOCATIONS", 20, 48);
     doc.setFontSize(11);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 30);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 58);
 
-    let y = 45;
+    let y = 70;
     doc.setFont("helvetica", "bold");
     doc.text("Type", 20, y);
     doc.text("Recipient", 50, y);
@@ -575,6 +602,28 @@ export default function SalariesList() {
     doc.setFont("helvetica", "bold");
     doc.text("Total Allocation:", 100, y);
     doc.text(`$${total.toLocaleString()}`, 120, y);
+    
+    // Footer with Finance Manager signature
+    const pageHeight = doc.internal.pageSize.height;
+    const footerY = pageHeight - 40;
+    
+    // Signature line
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Finance Manager Signature:", 20, footerY);
+    doc.line(20, footerY + 5, 80, footerY + 5);
+    
+    // Date line
+    doc.text("Date:", 100, footerY);
+    doc.line(100, footerY + 5, 150, footerY + 5);
+    
+    // Company info
+    doc.setFontSize(8);
+    doc.setTextColor(128, 128, 128);
+    doc.text("TripNest Travel Management System", 20, footerY + 15);
+    doc.text("283/3/A New Kandy Road, Malabe, Colombo, Sri Lanka", 20, footerY + 20);
+    doc.text("Email: tripnest@gmail.com | Phone: +94 761 234 567", 20, footerY + 25);
+    
     doc.save(`all-money-allocations-${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
@@ -591,34 +640,56 @@ export default function SalariesList() {
     // Create new PDF document
     const doc = new jsPDF();
     
-    // Set font
-    doc.setFont("helvetica");
+    // Add logo to header
+    const logoUrl = '/src/Assets/TripLOGO.png';
+    try {
+      doc.addImage(logoUrl, 'PNG', 20, 15, 15, 15);
+    } catch (error) {
+      console.log('Logo not found, continuing without logo');
+    }
     
-    // Title
+    // Header with company info
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(139, 92, 246); // Purple color
+    doc.text("TripNest", 40, 20);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Travel Management System", 40, 28);
+    
+    // Trip name (you can customize this based on your needs)
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Trip: All Active Trips", 40, 36);
+    
+    // Report title
+    doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
     doc.setTextColor(139, 92, 246); // Purple color
-    doc.text("INCOME REPORT", 20, 30);
+    doc.text("INCOME REPORT", 20, 48);
     
     // Date
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 45);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 58);
     
     // Summary section
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
-    doc.text("SUMMARY", 20, 65);
+    doc.text("SUMMARY", 20, 75);
     
     doc.setFontSize(12);
-    doc.text(`Total Income: $${totalIncome.toLocaleString()}`, 30, 80);
-    doc.text(`Total Bookings: ${confirmedBookings.length}`, 30, 95);
+    doc.text(`Total Income: $${totalIncome.toLocaleString()}`, 30, 90);
+    doc.text(`Total Bookings: ${confirmedBookings.length}`, 30, 105);
     
     // Income sources section
     doc.setFontSize(16);
-    doc.text("INCOME SOURCES", 20, 115);
+    doc.text("INCOME SOURCES", 20, 125);
     
     doc.setFontSize(10);
-    let yPosition = 130;
+    let yPosition = 140;
     
     // Table headers
     doc.setFontSize(10);
@@ -654,10 +725,26 @@ export default function SalariesList() {
       yPosition += 8;
     });
     
-    // Footer
+    // Footer with Finance Manager signature
+    const pageHeight = doc.internal.pageSize.height;
+    const footerY = pageHeight - 40;
+    
+    // Signature line
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Finance Manager Signature:", 20, footerY);
+    doc.line(20, footerY + 5, 80, footerY + 5);
+    
+    // Date line
+    doc.text("Date:", 100, footerY);
+    doc.line(100, footerY + 5, 150, footerY + 5);
+    
+    // Company info
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
-    doc.text("This report was generated from the TripNest Finance Dashboard", 20, 285);
+    doc.text("TripNest Travel Management System", 20, footerY + 15);
+    doc.text("283/3/A New Kandy Road, Malabe, Colombo, Sri Lanka", 20, footerY + 20);
+    doc.text("Email: tripnest@gmail.com | Phone: +94 761 234 567", 20, footerY + 25);
     
     // Save the PDF
     doc.save(`income-report-${new Date().toISOString().split('T')[0]}.pdf`);
@@ -672,26 +759,52 @@ export default function SalariesList() {
 
     // Create new PDF document
     const doc = new jsPDF();
-    doc.setFont("helvetica");
-    doc.setFontSize(20);
-    doc.setTextColor(92, 184, 92); // Green color
-    doc.text("PAYROLL REPORT", 20, 30);
+    
+    // Add logo to header
+    const logoUrl = '/src/Assets/TripLOGO.png';
+    try {
+      doc.addImage(logoUrl, 'PNG', 20, 15, 15, 15);
+    } catch (error) {
+      console.log('Logo not found, continuing without logo');
+    }
+    
+    // Header with company info
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(139, 92, 246); // Purple color
+    doc.text("TripNest", 40, 20);
+    
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 45);
+    doc.text("Travel Management System", 40, 28);
+    
+    // Trip name (you can customize this based on your needs)
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Trip: All Active Trips", 40, 36);
+    
+    // Report title
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(92, 184, 92); // Green color
+    doc.text("PAYROLL REPORT", 20, 48);
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 58);
 
     // Summary section
     doc.setFontSize(16);
-    doc.text("SUMMARY", 20, 65);
+    doc.text("SUMMARY", 20, 75);
     doc.setFontSize(12);
-    doc.text(`Total Employees: ${payrollStats.totalEmployees}`, 30, 80);
-    doc.text(`Monthly Payroll: $${payrollStats.monthlyPayroll.toLocaleString()}`, 30, 95);
-    doc.text(`Pending Reviews: ${payrollStats.pendingReviews}`, 30, 110);
-    doc.text(`Avg. Salary: $${payrollStats.avgSalary.toLocaleString()}`, 30, 125);
+    doc.text(`Total Employees: ${payrollStats.totalEmployees}`, 30, 90);
+    doc.text(`Monthly Payroll: $${payrollStats.monthlyPayroll.toLocaleString()}`, 30, 105);
+    doc.text(`Pending Reviews: ${payrollStats.pendingReviews}`, 30, 120);
+    doc.text(`Avg. Salary: $${payrollStats.avgSalary.toLocaleString()}`, 30, 135);
 
     // Payroll details section
     doc.setFontSize(16);
-    doc.text("RECENT SALARY UPDATES", 20, 145);
+    doc.text("RECENT SALARY UPDATES", 20, 155);
     doc.setFontSize(10);
     let yPosition = 160;
     // Table headers
@@ -723,10 +836,27 @@ export default function SalariesList() {
       doc.text(status, 170, yPosition);
       yPosition += 8;
     });
-    // Footer
+    // Footer with Finance Manager signature
+    const pageHeight = doc.internal.pageSize.height;
+    const footerY = pageHeight - 40;
+    
+    // Signature line
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Finance Manager Signature:", 20, footerY);
+    doc.line(20, footerY + 5, 80, footerY + 5);
+    
+    // Date line
+    doc.text("Date:", 100, footerY);
+    doc.line(100, footerY + 5, 150, footerY + 5);
+    
+    // Company info
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
-    doc.text("This report was generated from the TripNest Payroll Dashboard", 20, 285);
+    doc.text("TripNest Travel Management System", 20, footerY + 15);
+    doc.text("283/3/A New Kandy Road, Malabe, Colombo, Sri Lanka", 20, footerY + 20);
+    doc.text("Email: tripnest@gmail.com | Phone: +94 761 234 567", 20, footerY + 25);
+    
     doc.save(`payroll-report-${new Date().toISOString().split('T')[0]}.pdf`);
   };
 

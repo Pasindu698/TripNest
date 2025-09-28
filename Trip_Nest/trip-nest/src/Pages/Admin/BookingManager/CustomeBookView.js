@@ -1,0 +1,363 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+
+export default function CustomBookView() {
+    const { id } = useParams();
+    const navigate = useNavigate();
+
+    const [doc, setDoc] = useState(null);
+    const [err, setErr] = useState("");
+    const [loading, setLoading] = useState(true);
+
+    // assignment state (kept from your version)
+    const [guides, setGuides] = useState([]);
+    const [vehicles, setVehicles] = useState([]);
+    const [saving, setSaving] = useState(false);
+    const [assignedGuideId, setAssignedGuideId] = useState("");
+    const [assignedVehicleIds, setAssignedVehicleIds] = useState([]);
+    const [assignmentNotes, setAssignmentNotes] = useState("");
+    const [saveMsg, setSaveMsg] = useState("");
+
+    // status buttons state
+    const [statusSaving, setStatusSaving] = useState(false);
+    const [statusMsg, setStatusMsg] = useState("");
+
+    const API_BASE = useMemo(
+        () => `${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}`,
+        []
+    );
+
+    // Load doc
+    useEffect(() => {
+        let live = true;
+        (async () => {
+        setLoading(true);
+        setErr("");
+        try {
+            const r = await fetch(`${API_BASE}/custom-packages/${id}`, { credentials: "include" });
+            const data = await r.json();
+            if (!r.ok) throw new Error(data?.error || "Failed to load");
+            if (!live) return;
+            setDoc(data);
+            setAssignedGuideId(data?.assignedGuideId || "");
+            setAssignedVehicleIds(Array.isArray(data?.assignedVehicleIds) ? data.assignedVehicleIds : []);
+            setAssignmentNotes(data?.assignmentNotes || "");
+        } catch (e) {
+            if (live) setErr(e.message || "Something went wrong");
+        } finally {
+            if (live) setLoading(false);
+        }
+        })();
+        return () => { live = false; };
+    }, [API_BASE, id]);
+
+    // Load options (guides, vehicles)
+    useEffect(() => {
+        let live = true;
+        (async () => {
+        try {
+            const [g, v] = await Promise.all([
+            fetch(`${API_BASE}/guide-applications?limit=200`, { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
+            fetch(`${API_BASE}/vehicles?limit=200`, { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
+            ]);
+            if (!live) return;
+            setGuides(Array.isArray(g) ? g : g.items || []);
+            setVehicles(Array.isArray(v) ? v : v.items || []);
+        } catch {
+            /* ignore for options */
+        }
+        })();
+        return () => { live = false; };
+    }, [API_BASE]);
+
+    const onToggleVehicle = (vid) => {
+        setAssignedVehicleIds((prev) =>
+        prev.includes(vid) ? prev.filter((x) => x !== vid) : [...prev, vid]
+        );
+    };
+
+    const onSaveAssignment = async () => {
+        setSaving(true);
+        setSaveMsg("");
+        try {
+        const r = await fetch(`${API_BASE}/custom-packages/${id}/assignment`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({
+            assignedGuideId: assignedGuideId || null,
+            assignedVehicleIds,
+            assignmentNotes,
+            }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data?.error || "Failed to save assignment");
+        setDoc(data);
+        setSaveMsg("Assignment saved.");
+        } catch (e) {
+        setSaveMsg(e.message || "Failed to save.");
+        } finally {
+        setSaving(false);
+        }
+    };
+
+    // ---- STATUS ACTIONS (only two buttons) ----
+    async function approve() {
+        if (!id) return;
+        try {
+        setStatusSaving(true);
+        setStatusMsg("");
+        const r = await fetch(`${API_BASE}/custom-packages/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ status: "approved" }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data?.error || "Failed to approve");
+        setDoc(data); // will now show approved and hide buttons
+        setStatusMsg("Approved.");
+        } catch (e) {
+        setStatusMsg(e.message || "Failed to approve.");
+        } finally {
+        setStatusSaving(false);
+        setTimeout(() => setStatusMsg(""), 2500);
+        }
+    }
+
+    async function rejectAndDelete() {
+        if (!id) return;
+        const yes = window.confirm("Reject this request and delete it permanently?");
+        if (!yes) return;
+        try {
+        setStatusSaving(true);
+        setStatusMsg("");
+        const r = await fetch(`${API_BASE}/custom-packages/${id}`, {
+            method: "DELETE",
+            credentials: "include",
+        });
+        if (!r.ok) {
+            const data = await r.json().catch(() => ({}));
+            throw new Error(data?.error || "Failed to delete");
+        }
+        setStatusMsg("Rejected and deleted.");
+        // back to list after delete
+        navigate("/admin/custom-bookings");
+        } catch (e) {
+        setStatusMsg(e.message || "Failed to delete.");
+        } finally {
+        setStatusSaving(false);
+        }
+    }
+    // -------------------------------------------
+
+    return (
+        <div className="min-h-screen bg-[#F4F8FB]">
+        {/* Hero */}
+        <header className="relative">
+            <div
+            className="h-40 md:h-48 w-full bg-center bg-cover"
+            style={{
+                backgroundImage:
+                'url("https://images.unsplash.com/photo-1465101046530-73398c7f28ca?q=80&w=1600&auto=format&fit=crop")',
+            }}
+            />
+            <div className="absolute inset-0 bg-black/30" />
+            <div className="absolute inset-0 flex items-center">
+            <div className="max-w-6xl mx-auto w-full px-6 md:px-10 flex items-center justify-between">
+                <h1 className="text-2xl md:text-3xl font-bold text-white drop-shadow">
+                Request Details
+                </h1>
+                <button
+                onClick={() => navigate(-1)}
+                className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white"
+                >
+                Back
+                </button>
+            </div>
+            </div>
+        </header>
+
+        <main className="max-w-6xl mx-auto px-6 md:px-10 py-10">
+            {err && (
+            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+                {err}
+            </div>
+            )}
+
+            {loading && (
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 animate-pulse">
+                <div className="h-6 w-1/3 bg-slate-200 rounded" />
+                <div className="mt-4 h-4 w-2/3 bg-slate-200 rounded" />
+                <div className="mt-2 h-4 w-1/2 bg-slate-200 rounded" />
+            </div>
+            )}
+
+            {!loading && doc && (
+            <div className="space-y-8">
+                {/* Request info */}
+                <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                    <h2 className="text-xl font-semibold text-slate-800">{doc.fullName}</h2>
+                    <p className="mt-1 text-sm text-slate-500">Submitted {formatDate(doc.createdAt)}</p>
+                    </div>
+
+                    {/* Status + 2 buttons */}
+                    <div className="flex items-center gap-2">
+                    <StatusPill status={doc.status || "pending"} />
+                    {doc.status !== "approved" && (
+                        <>
+                        <button
+                            type="button"
+                            onClick={approve}
+                            disabled={statusSaving}
+                            className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                            {statusSaving ? "Saving…" : "Approve"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={rejectAndDelete}
+                            disabled={statusSaving}
+                            className="rounded-full bg-red-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        >
+                            {statusSaving ? "Saving…" : "Reject"}
+                        </button>
+                        </>
+                    )}
+                    </div>
+                </div>
+
+                {statusMsg && <div className="mt-2 text-xs text-slate-600">{statusMsg}</div>}
+
+                <dl className="mt-6 grid sm:grid-cols-2 gap-5 text-sm">
+                    <Info label="Email" value={doc.email} />
+                    <Info label="Phone" value={doc.phone} />
+                    <Info label="Country" value={doc.country} />
+                    <Info label="Travellers" value={doc.travellers} />
+                    <Info
+                    label="Preferred Dates"
+                    value={`${formatDate(doc?.preferredDates?.start)} → ${formatDate(doc?.preferredDates?.end)}`}
+                    />
+                    <Info label="Duration (days)" value={doc.durationDays} />
+                    <Info className="sm:col-span-2" label="Preferred Destination(s)" value={doc.destinations} />
+                </dl>
+                </div>
+
+                {/* Assignment (unchanged) */}
+                <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-slate-800">Assignment</h3>
+
+                {/* Guide */}
+                <div className="mt-4">
+                    <label className="block text-sm font-medium text-slate-700">Assign Tour Guide</label>
+                    <select
+                    value={assignedGuideId}
+                    onChange={(e) => setAssignedGuideId(e.target.value)}
+                    className="mt-1 w-full sm:w-[380px] rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                    >
+                    <option value="">— Select a guide —</option>
+                    {guides.map((g) => (
+                        <option key={g._id} value={g._id}>
+                        {g.fullName || g.name || g.email || g._id}
+                        </option>
+                    ))}
+                    </select>
+                    {doc._guide && (
+                    <p className="mt-2 text-sm text-slate-600">
+                        Currently assigned: <b>{doc._guide.fullName || doc._guide.email || doc._guide._id}</b>
+                    </p>
+                    )}
+                </div>
+
+                {/* Vehicles */}
+                <div className="mt-6">
+                    <label className="block text-sm font-medium text-slate-700">Assign Vehicles</label>
+                    <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {vehicles.map((v) => {
+                        const checked = assignedVehicleIds.includes(v._id);
+                        return (
+                        <label key={v._id} className="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2">
+                            <input type="checkbox" checked={checked} onChange={() => onToggleVehicle(v._id)} />
+                            <span className="text-sm text-slate-800 truncate">
+                            {v.numberPlate || v.vehicleModel || v._id} • {v.vehicleType || ""}
+                            </span>
+                        </label>
+                        );
+                    })}
+                    </div>
+
+                    {Array.isArray(doc._vehicles) && doc._vehicles.length > 0 && (
+                    <p className="mt-2 text-sm text-slate-600">
+                        Currently assigned: {doc._vehicles.map((v) => v.numberPlate || v._id).join(", ")}
+                    </p>
+                    )}
+                </div>
+
+                {/* Notes */}
+                <div className="mt-6">
+                    <label className="block text-sm font-medium text-slate-700">Notes</label>
+                    <textarea
+                    rows={3}
+                    value={assignmentNotes}
+                    onChange={(e) => setAssignmentNotes(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                    placeholder="Internal notes about this assignment..."
+                    />
+                </div>
+
+                <div className="mt-6 flex items-center gap-3">
+                    <button
+                    type="button"
+                    onClick={onSaveAssignment}
+                    disabled={saving}
+                    className="inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                    {saving ? "Saving..." : "Save Assignment"}
+                    </button>
+                    {saveMsg && <span className="text-sm text-slate-700">{saveMsg}</span>}
+                </div>
+                </div>
+
+                {/* Back to list */}
+                <div className="flex">
+                <Link
+                    to="/admin/custom-bookings"
+                    className="rounded-full border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-600 hover:text-white"
+                >
+                    Back to list
+                </Link>
+                </div>
+            </div>
+            )}
+        </main>
+        </div>
+    );
+    }
+
+    /* UI helpers */
+    function Info({ label, value, className = "" }) {
+    return (
+        <div className={className}>
+        <dt className="text-slate-500">{label}</dt>
+        <dd className="mt-1 font-medium text-slate-800 break-words">{value ?? "—"}</dd>
+        </div>
+    );
+    }
+
+    function StatusPill({ status }) {
+    const map = {
+        approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        pending: "bg-amber-50 text-amber-700 border-amber-200",
+    };
+    const cls = map[status] || "bg-gray-50 text-gray-700 border-gray-200";
+    return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${cls}`}>{status}</span>;
+    }
+
+    function formatDate(d) {
+    if (!d) return "—";
+    const dt = new Date(d);
+    if (isNaN(dt)) return String(d);
+    return dt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
+    }

@@ -15,6 +15,8 @@ export default function CustomRequestDetails() {
     const [err, setErr] = useState("");
     const [deleting, setDeleting] = useState(false);
 
+    //Fetch request details
+
     useEffect(() => {
         let live = true;
         (async () => {
@@ -32,6 +34,8 @@ export default function CustomRequestDetails() {
 
     const fmt = (d) =>
         d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
+
+//delete
 
     async function handleDelete() {
         const yes = window.confirm("Delete this request permanently?");
@@ -74,6 +78,8 @@ export default function CustomRequestDetails() {
             </button>
             </div>
         </div>
+
+ {/*layouts*/}
 
         {err && <p className="mt-4 text-red-600">{err}</p>}
 

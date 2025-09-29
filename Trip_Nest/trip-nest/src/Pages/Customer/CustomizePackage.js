@@ -27,13 +27,15 @@ export default function CustomizePackage() {
     const [submitting, setSubmitting] = useState(false);
     const [serverMsg, setServerMsg] = useState("");
 
-    // ----- Helpers -----
+    //get today date(block paste)
     const todayStr = new Date().toISOString().slice(0, 10);
 
+    //email validation
+
     const emailOk = (v) =>
-        // simple, sensible email check
         /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim());
 
+    //check given date is before today
     const isPast = (dateStr) => {
         if (!dateStr) return false;
         const d = new Date(dateStr);
@@ -128,7 +130,6 @@ export default function CustomizePackage() {
         }
 
         setServerMsg("Request submitted! We’ll be in touch shortly.");
-        // Optional: redirect after a beat
         setTimeout(() => navigate("/booking"), 1200);
         } catch (err) {
         setServerMsg(err.message || "Something went wrong. Please try again.");
@@ -137,7 +138,7 @@ export default function CustomizePackage() {
         }
     };
 
-    // A tiny country list; replace with your own source if you have one.
+    // A tiny country list
     const countries = [
         "Sri Lanka",
         "India",

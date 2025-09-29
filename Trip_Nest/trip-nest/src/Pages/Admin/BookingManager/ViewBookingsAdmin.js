@@ -1,3 +1,5 @@
+//view booking package details admin
+
 // src/Pages/Customer/CheckoutSuccess.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate, Link, useParams, useLocation } from "react-router-dom";
@@ -345,13 +347,6 @@ export default function CheckoutSuccess() {
                 Print
                 </button>
 
-
-
-                {/* <Link to="/home" className="print:hidden">
-                <button className="rounded-full border border-gray-900 px-4 py-2 text-sm font-medium hover:bg-gray-900 hover:text-white transition">
-                    Home
-                </button>
-                </Link> */}
             </div>
             </div>
 
@@ -380,13 +375,7 @@ export default function CheckoutSuccess() {
                             {nights || "—"} {nights === 1 ? "night" : "nights"} • {p.qty || 1}{" "}
                             {p.qty === 1 ? "guest" : "guests"}
                         </span>
-                        {/* <button
-                            onClick={startEditGuests}
-                            className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs hover:bg-gray-100 transition print:hidden"
-                            title="Edit number of guests"
-                        >
-                            Edit guests
-                        </button> */}
+                       
                         </div>
                     ) : (
                         <div className="mt-2 flex items-center gap-2">
@@ -451,15 +440,6 @@ export default function CheckoutSuccess() {
                 <div className="flex items-center justify-between mb-3">
                     <h2 className="text-lg font-semibold">Guest details</h2>
 
-                    {/* {!editing ? (
-                    <button
-                        onClick={startEdit}
-                        className="rounded-full border border-gray-900 px-4 py-1.5 text-sm font-medium hover:bg-gray-900 hover:text-white transition print:hidden"
-                        title="Edit email, phone, and special requests"
-                    >
-                        Edit
-                    </button>
-                    ) : null} */}
                 </div>
 
                 {!editing ? (

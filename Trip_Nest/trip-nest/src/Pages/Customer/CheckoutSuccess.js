@@ -330,7 +330,7 @@ export default function CheckoutSuccess() {
                 onClick={() => window.print()}
                 className="rounded-full border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100 transition print:hidden"
                 >
-                Print
+                Download PDF
                 </button>
                 <button
                 onClick={onDelete}

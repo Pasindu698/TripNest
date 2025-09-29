@@ -6,6 +6,7 @@ const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 const onlyDigits = (s) => String(s || "").replace(/\D/g, "");
 const isAdmin = (u) => Array.isArray(u?.roles) && u.roles.includes("admin");
 
+//export create booking
 exports.createBooking = async (req, res, next) => {
     try {
         const { packageId, qty, customer, pricing, payment } = req.body || {};
@@ -22,22 +23,28 @@ exports.createBooking = async (req, res, next) => {
         if (q > Number(pkg.maxTourist || 10)) {
             return res.status(400).json({ error: "Quantity exceeds package limit" });
         }
+        
         const c = customer || {};
         const errors = {};
         if (!String(c.firstName || "").trim()) errors.firstName = "Required";
         if (!String(c.lastName || "").trim()) errors.lastName = "Required";
         if (!EMAIL_RX.test(String(c.email || "").trim())) errors.email = "Enter a valid email";
+        
         if (!String(c.country || "").trim()) errors.country = "Select a valid country";
         const e164 = onlyDigits(c.phoneCode) + onlyDigits(c.phone);
+        
         if (e164.length < 6 || e164.length > 15) errors.phone = "Enter a valid phone number";
+        
         if (Object.keys(errors).length) return res.status(400).json({ errors });
         const unit = Number(pkg.price || 0);
         const subtotal = unit * q;
-        const svc = subtotal * 0.10;
+        const svc = subtotal * 0.10;  //service charge
         const city = subtotal * 0.01;
         const taxes = svc + city;
         const total = subtotal + taxes;
         const pay = payment || {};
+        
+        
         const packageSnapshot = {
             _id: pkg._id,
             name: pkg.name,
@@ -47,6 +54,7 @@ exports.createBooking = async (req, res, next) => {
             maxTourist: pkg.maxTourist,
             imageUrls: Array.isArray(pkg.imageUrls) ? pkg.imageUrls : [],
         };
+        
         const doc = await Booking.create({
             user: req.user.sub,
             package: pkg._id,
@@ -81,7 +89,8 @@ exports.createBooking = async (req, res, next) => {
             },
             status: "created",
         });
-         // Emit real-time update
+        
+        // Emit real-time update
         req.app.get('io').emit('financeUpdate');
         return res.status(201).json({ id: doc._id.toString() });
     } catch (err) {
@@ -235,6 +244,7 @@ exports.updateBooking = async (req, res, next) => {
     }
 };
 
+//delete
 exports.deleteBooking = async (req, res) => {
     try {
         const { id } = req.params;

@@ -94,6 +94,8 @@ exports.updateAssignment = async (req, res) => {
     }
 };
 
+//delete package
+
 exports.deleteCustomPackage = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid id" });

@@ -16,14 +16,18 @@ const preferredDatesSchema = new mongoose.Schema(
         lowercase: true,
         match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Invalid email address"],
         },
+       
         phone: {
         type: String,
         required: true,
         trim: true,
         validate: { validator: (v) => /^\d{1,15}$/.test(String(v).replace(/\D/g, "")) },
         },
+       
         country: { type: String, required: true, trim: true },
+        
         travellers: { type: Number, required: true, min: 1 },
+        
         preferredDates: {
         type: preferredDatesSchema,
         required: true,
@@ -36,7 +40,9 @@ const preferredDatesSchema = new mongoose.Schema(
             message: "Dates must not be in the past and end >= start",
         },
         },
+       
         destinations: { type: String, required: true, trim: true, maxlength: 500 },
+       
         durationDays: { type: Number, required: true, min: 1 },
 
         // 🔵 NEW: assignment fields

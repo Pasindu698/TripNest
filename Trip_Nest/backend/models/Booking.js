@@ -45,13 +45,14 @@ const CustomerSchema = new mongoose.Schema({
     imageUrls:  [String],
     }, { _id: false });
 
+    //structure of booking info
     const BookingSchema = new mongoose.Schema({
     // ⬇️ NEW: who made the booking
     user:    { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
 
     package: { type: mongoose.Schema.Types.ObjectId, ref: "Package", required: true },
 
-    // ⬇️ NEW: snapshot for faster reads (optional but recommended)
+    // ⬇️ NEW: snapshot for faster reads 
     packageSnapshot: PackageSnapshotSchema,
 
     qty:     { type: Number, min: 1, required: true },

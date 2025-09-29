@@ -1,21 +1,17 @@
-
-
+//booking form
 
 // src/Pages/Customer/CheckoutDetails.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 
-// ===== Validation helpers =====
+// Validation email structure
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 
 function onlyDigits(v) {
     return String(v || "").replace(/\D/g, "");
     }
 
-    /**
-     * Country-specific national number lengths (digits the user types).
-     * Extend as needed. Unknown countries fall back to a safe E.164-based max.
-     */
+    //phone num validation
     const PHONE_RULES = {
     LK: { localMin: 9, localMax: 9, placeholder: "07XXXXXXX" }, // Sri Lanka (you requested 9 digits)
     IN: { localMin: 10, localMax: 10, placeholder: "9XXXXXXXXX" },  // India
@@ -27,21 +23,19 @@ function onlyDigits(v) {
     CN: { localMin: 11, localMax: 11, placeholder: "13800138000" }, // China
     };
 
+
+    //get phone rules
     function getPhoneRules(code, phoneCode) {
     const r = PHONE_RULES[code];
     if (r) return r;
-    // Fallback: E.164 allows up to 15 digits total with country code,
-    // so set a conservative localMax based on dial length.
     const dialDigits = onlyDigits(phoneCode);
     const localMax = Math.max(6, 15 - dialDigits);
     return { localMin: 6, localMax, placeholder: "Phone number" };
     }
 
-    /**
-     * Allowed countries (starter sample).
-     * Replace/extend with your definitive list (backend or /src/data/allowed-countries.json).
-     * Each item = { code: ISO-3166 alpha-2, name, dial }
-     */
+   
+     //*dropdown list 
+     
     const COUNTRIES_ALLOWED = [
     { code: "LK", name: "Sri Lanka", dial: "+94" },
     { code: "IN", name: "India", dial: "+91" },
@@ -73,7 +67,7 @@ function onlyDigits(v) {
     { code: "KW", name: "Kuwait", dial: "+965" },
     { code: "BH", name: "Bahrain", dial: "+973" },
     { code: "OM", name: "Oman", dial: "+968" },
-    // ...add the rest of the allowed list here or import it
+    
     ];
 
     export default function CheckoutDetails() {
@@ -149,7 +143,7 @@ function onlyDigits(v) {
     const fmtDate = (d) =>
         d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
 
-    // price math (example): subtotal + 10% service + 1% city tax
+    // price calculation: subtotal + 10% service + 1% city tax
     const price = Number(pkg?.price || 0);
     const subtotal = price * qty;
     const svc = subtotal * 0.10;
@@ -157,6 +151,7 @@ function onlyDigits(v) {
     const taxes = svc + city;
     const total = subtotal + taxes;
 
+    //calculate no of nights
     const nights = (() => {
         const s = pkg?.startDate ? new Date(pkg.startDate) : null;
         const e = pkg?.endDate ? new Date(pkg.endDate) : null;
@@ -206,6 +201,7 @@ function onlyDigits(v) {
     };
 
     const DRAFT_KEY = "checkout_draft_v1";
+    
     // Restore any previous draft for this packageId
     useEffect(() => {
         try {
@@ -630,6 +626,9 @@ function onlyDigits(v) {
                     <ul className="text-sm text-gray-700 list-disc pl-5">
                         <li>No pets allowed.</li>
                     </ul>
+                  
+                    {/*check box*/}
+                    
                     <label className="mt-2 inline-flex items-center gap-2 text-sm">
                         <input
                         type="checkbox"

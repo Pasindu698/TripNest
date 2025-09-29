@@ -1,3 +1,5 @@
+//customize package view(assign driver and tour guide)
+
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
@@ -27,7 +29,7 @@ export default function CustomBookView() {
         []
     );
 
-    // Load doc
+    // Load custome package data
     useEffect(() => {
         let live = true;
         (async () => {
@@ -76,6 +78,8 @@ export default function CustomBookView() {
         );
     };
 
+//assigmnet logic
+
     const onSaveAssignment = async () => {
         setSaving(true);
         setSaveMsg("");
@@ -101,7 +105,7 @@ export default function CustomBookView() {
         }
     };
 
-    // ---- STATUS ACTIONS (only two buttons) ----
+    // approve and reject (only two buttons) ----
     async function approve() {
         if (!id) return;
         try {
@@ -124,6 +128,8 @@ export default function CustomBookView() {
         setTimeout(() => setStatusMsg(""), 2500);
         }
     }
+
+//update status to "approved"
 
     async function rejectAndDelete() {
         if (!id) return;
@@ -252,6 +258,9 @@ export default function CustomBookView() {
                 {/* Guide */}
                 <div className="mt-4">
                     <label className="block text-sm font-medium text-slate-700">Assign Tour Guide</label>
+                   
+                    {/*dropdown*/}
+                    
                     <select
                     value={assignedGuideId}
                     onChange={(e) => setAssignedGuideId(e.target.value)}
@@ -275,6 +284,9 @@ export default function CustomBookView() {
                 <div className="mt-6">
                     <label className="block text-sm font-medium text-slate-700">Assign Vehicles</label>
                     <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                   
+                   {/* checkbox */}
+
                     {vehicles.map((v) => {
                         const checked = assignedVehicleIds.includes(v._id);
                         return (
@@ -296,6 +308,7 @@ export default function CustomBookView() {
                 </div>
 
                 {/* Notes */}
+                
                 <div className="mt-6">
                     <label className="block text-sm font-medium text-slate-700">Notes</label>
                     <textarea
@@ -306,6 +319,8 @@ export default function CustomBookView() {
                     placeholder="Internal notes about this assignment..."
                     />
                 </div>
+
+                {/* save button */}
 
                 <div className="mt-6 flex items-center gap-3">
                     <button

@@ -52,8 +52,8 @@ const preferredDatesSchema = new mongoose.Schema(
         // optional simple status
         status: {
         type: String,
-        enum: ["new", "assigned", "confirmed", "completed", "cancelled"],
-        default: "new",
+        enum: ["pending", "approved", "assigned", "confirmed", "completed", "cancelled"],
+        default: "pending",
         },
         assignmentNotes: { type: String, default: "" },
         assignedAt: { type: Date, default: null },

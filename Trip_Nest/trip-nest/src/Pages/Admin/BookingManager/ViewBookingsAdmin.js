@@ -242,6 +242,69 @@ export default function CheckoutSuccess() {
     const [deleting, setDeleting] = useState(false);
     const [deleteErr, setDeleteErr] = useState("");
 
+    // ------ Assignment (guides & vehicles) -------------------------------------
+    const [guides, setGuides] = useState([]);
+    const [vehicles, setVehicles] = useState([]);
+    const [assignedGuideId, setAssignedGuideId] = useState("");
+    const [assignedVehicleId, setAssignedVehicleId] = useState("");
+    const [assignmentNotes, setAssignmentNotes] = useState("");
+    const [savingAssignment, setSavingAssignment] = useState(false);
+    const [assignmentMsg, setAssignmentMsg] = useState("");
+
+    // Fetch guides and vehicles
+    useEffect(() => {
+        (async () => {
+            try {
+                const [gRes, vRes] = await Promise.all([
+                    fetch(`${apiBase}/guide-applications`, { credentials: "include" }),
+                    fetch(`${apiBase}/vehicles`, { credentials: "include" })
+                ]);
+                const gData = await gRes.json();
+                const vData = await vRes.json();
+                if (gRes.ok) setGuides(Array.isArray(gData) ? gData : gData.items || []);
+                if (vRes.ok) setVehicles(Array.isArray(vData) ? vData : vData.items || []);
+            } catch (e) {
+                console.error("Failed to load guides/vehicles", e);
+            }
+        })();
+    }, [apiBase]);
+
+    // Initialize assignment fields when booking loads
+    useEffect(() => {
+        if (booking) {
+            setAssignedGuideId(booking.assignedGuideId?._id || booking.assignedGuideId || "");
+            setAssignedVehicleId(booking.assignedVehicleIds?.[0]?._id || booking.assignedVehicleIds?.[0] || "");
+            setAssignmentNotes(booking.assignmentNotes || "");
+        }
+    }, [booking]);
+
+    const saveAssignment = async () => {
+        try {
+            setSavingAssignment(true);
+            setAssignmentMsg("");
+            const payload = {
+                assignedGuideId: assignedGuideId || null,
+                assignedVehicleIds: assignedVehicleId ? [assignedVehicleId] : [],
+                assignmentNotes,
+            };
+            const r = await fetch(`${apiBase}/bookings/${booking._id}/assignment`, {
+                method: "PATCH",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const data = await r.json();
+            if (!r.ok) throw new Error(data?.error || "Failed to save assignment");
+            setBooking(data);
+            setAssignmentMsg("Assignment saved successfully!");
+            setTimeout(() => setAssignmentMsg(""), 3000);
+        } catch (e) {
+            setAssignmentMsg(e.message || "Failed to save assignment");
+        } finally {
+            setSavingAssignment(false);
+        }
+    };
+
     const onDelete = async () => {
         if (!booking?._id) return;
         const ok = window.confirm("Delete this booking? This action cannot be undone.");
@@ -352,8 +415,10 @@ export default function CheckoutSuccess() {
 
             {/* Content */}
             <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left: property + dates */}
-            <div className="lg:col-span-2 space-y-6">
+            {/* Left: property + dates + guest details */}
+            <div className="lg:col-span-2 space-y-32">
+                {/* Booking Details Section */}
+                <div className="space-y-6">
                 <div className="rounded-2xl border p-4">
                 <div className="flex gap-4">
                     <img
@@ -560,6 +625,93 @@ export default function CheckoutSuccess() {
                     </div>
                     </div>
                 )}
+                </div>
+                </div>
+
+                {/* Assignment Section - Separate from Booking Details */}
+                <div className="rounded-2xl border-2 border-blue-200 bg-blue-50/30 p-4">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold">Assignment</h2>
+                    {(booking?.assignedGuideId || booking?.assignedVehicleIds?.length > 0) && (
+                        <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-medium text-blue-700">
+                            Assigned
+                        </span>
+                    )}
+                </div>
+                <div className="space-y-4">
+                    {/* Tour Guide */}
+                    <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Tour Guide -</label>
+                    <select
+                        value={assignedGuideId}
+                        onChange={(e) => setAssignedGuideId(e.target.value)}
+                        className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                    >
+                        <option value="">— Select a guide —</option>
+                        {guides.map((g) => (
+                        <option key={g._id} value={g._id}>
+                            {g.fullName || g.email} {g.languages ? `- ${g.languages.join(", ")}` : ""}
+                        </option>
+                        ))}
+                    </select>
+                    {booking?.assignedGuideId && (
+                        <p className="mt-1 text-xs text-gray-500">
+                        Currently: <b>{booking.assignedGuideId?.fullName || booking.assignedGuideId?.email || "Assigned"}</b>
+                        </p>
+                    )}
+                    </div>
+
+                    {/* Vehicle */}
+                    <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle -</label>
+                    <select
+                        value={assignedVehicleId}
+                        onChange={(e) => setAssignedVehicleId(e.target.value)}
+                        className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                    >
+                        <option value="">— Select a vehicle —</option>
+                        {vehicles.map((v) => (
+                        <option key={v._id} value={v._id}>
+                            {v.seatingCapacity ? `${v.seatingCapacity} seats` : "No info"} • {v.vehicleType || ""}
+                        </option>
+                        ))}
+                    </select>
+                    {booking?.assignedVehicleIds?.length > 0 && (
+                        <p className="mt-1 text-xs text-gray-500">
+                        Currently: <b>{booking.assignedVehicleIds.map(v => v.seatingCapacity ? `${v.seatingCapacity} seats` : v._id).join(", ")}</b>
+                        </p>
+                    )}
+                    </div>
+
+                    {/* Notes */}
+                    <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Note -</label>
+                    <textarea
+                        rows={3}
+                        value={assignmentNotes}
+                        onChange={(e) => setAssignmentNotes(e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                        placeholder="Internal notes about this assignment..."
+                    />
+                    </div>
+
+                    {/* Save Button */}
+                    <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={saveAssignment}
+                        disabled={savingAssignment}
+                        className="rounded-full bg-blue-600 text-white px-5 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-60"
+                    >
+                        {savingAssignment ? "Saving..." : "Save Assignment"}
+                    </button>
+                    {assignmentMsg && (
+                        <span className={`text-sm ${assignmentMsg.includes("success") ? "text-green-600" : "text-red-600"}`}>
+                        {assignmentMsg}
+                        </span>
+                    )}
+                    </div>
+                </div>
                 </div>
             </div>
 

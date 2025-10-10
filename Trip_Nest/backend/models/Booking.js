@@ -59,7 +59,13 @@ const CustomerSchema = new mongoose.Schema({
     customer: CustomerSchema,
     pricing:  PricingSchema,
     payment:  PaymentSchema,
-    status:   { type: String, enum: ["created","confirmed","cancelled"], default: "created" }
+    status:   { type: String, enum: ["created","confirmed","cancelled"], default: "created" },
+    
+    // Assignment fields
+    assignedGuideId: { type: mongoose.Schema.Types.ObjectId, ref: "GuideApplication", default: null },
+    assignedVehicleIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Vehicle" }],
+    assignmentNotes: { type: String, default: "" },
+    assignedAt: { type: Date, default: null }
     }, { timestamps: true });
 
 module.exports = mongoose.model("Booking", BookingSchema);

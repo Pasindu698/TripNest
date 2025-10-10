@@ -244,6 +244,61 @@ exports.updateBooking = async (req, res, next) => {
     }
 };
 
+// update assignment (admin only)
+exports.updateAssignment = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { assignedGuideId, assignedVehicleIds, assignmentNotes } = req.body || {};
+        
+        if (!Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ error: "Invalid id" });
+        }
+        
+        const GuideApplication = require("../models/GuideApplication");
+        const Vehicle = require("../models/Vehicle");
+        
+        let guideId = null;
+        if (assignedGuideId) {
+            if (!Types.ObjectId.isValid(assignedGuideId)) {
+                return res.status(400).json({ error: "Invalid guide id" });
+            }
+            const g = await GuideApplication.findById(assignedGuideId).select("_id").lean();
+            if (!g) return res.status(404).json({ error: "Guide not found" });
+            guideId = g._id;
+        }
+        
+        let vehicleIds = [];
+        if (Array.isArray(assignedVehicleIds) && assignedVehicleIds.length > 0) {
+            const vs = await Vehicle.find({ _id: { $in: assignedVehicleIds } }).select("_id").lean();
+            vehicleIds = vs.map((v) => v._id);
+        }
+        
+        const booking = await Booking.findById(id);
+        if (!booking) return res.status(404).json({ error: "Not found" });
+        
+        if (assignedGuideId !== undefined) booking.assignedGuideId = guideId;
+        if (assignedVehicleIds !== undefined) booking.assignedVehicleIds = vehicleIds;
+        if (assignmentNotes !== undefined) booking.assignmentNotes = String(assignmentNotes || "");
+        
+        if (guideId || vehicleIds.length > 0) {
+            booking.assignedAt = booking.assignedAt || new Date();
+        }
+        
+        await booking.save();
+        
+        const updated = await Booking.findById(id)
+            .populate("package", "name startDate endDate price imageUrls")
+            .populate("assignedGuideId")
+            .populate("assignedVehicleIds")
+            .lean();
+            
+        return res.json(updated);
+    } catch (err) {
+        console.error("update assignment error:", err);
+        return res.status(500).json({ error: "Failed to update assignment" });
+    }
+};
+
 //delete
 exports.deleteBooking = async (req, res) => {
     try {

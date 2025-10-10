@@ -16,7 +16,7 @@ export default function CustomBookView() {
     const [vehicles, setVehicles] = useState([]);
     const [saving, setSaving] = useState(false);
     const [assignedGuideId, setAssignedGuideId] = useState("");
-    const [assignedVehicleIds, setAssignedVehicleIds] = useState([]);
+    const [assignedVehicleId, setAssignedVehicleId] = useState("");
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const [saveMsg, setSaveMsg] = useState("");
 
@@ -42,7 +42,7 @@ export default function CustomBookView() {
             if (!live) return;
             setDoc(data);
             setAssignedGuideId(data?.assignedGuideId || "");
-            setAssignedVehicleIds(Array.isArray(data?.assignedVehicleIds) ? data.assignedVehicleIds : []);
+            setAssignedVehicleId(data?.assignedVehicleIds?.[0] || data?.assignedVehicleId || "");
             setAssignmentNotes(data?.assignmentNotes || "");
         } catch (e) {
             if (live) setErr(e.message || "Something went wrong");
@@ -72,13 +72,20 @@ export default function CustomBookView() {
         return () => { live = false; };
     }, [API_BASE]);
 
-    const onToggleVehicle = (vid) => {
-        setAssignedVehicleIds((prev) =>
-        prev.includes(vid) ? prev.filter((x) => x !== vid) : [...prev, vid]
-        );
+    const onSelectVehicle = (vid) => {
+        setAssignedVehicleId(vid);
     };
 
 //assigmnet logic
+
+    // Build display label for a guide: "Name - language(s)"
+    function guideLabel(g) {
+        const name = g.fullName || g.name || g.email || g._id;
+        const langs = Array.isArray(g.languages)
+            ? g.languages.filter(Boolean).join(", ")
+            : (g.languages || "");
+        return langs ? `${name} - ${langs}` : String(name);
+    }
 
     const onSaveAssignment = async () => {
         setSaving(true);
@@ -90,7 +97,7 @@ export default function CustomBookView() {
             credentials: "include",
             body: JSON.stringify({
             assignedGuideId: assignedGuideId || null,
-            assignedVehicleIds,
+            assignedVehicleIds: assignedVehicleId ? [assignedVehicleId] : [],
             assignmentNotes,
             }),
         });
@@ -251,89 +258,96 @@ export default function CustomBookView() {
                 </dl>
                 </div>
 
-                {/* Assignment (unchanged) */}
+                {/* Assignment Form - Show only if approved or assigned */}
+                {(doc.status === "approved" || doc.status === "assigned") && (
                 <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-slate-800">Assignment</h3>
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-slate-800">Assignment</h3>
+                    {doc.status === "assigned" && (
+                        <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-medium text-blue-700">
+                            Assigned
+                        </span>
+                    )}
+                </div>
 
-                {/* Guide */}
-                <div className="mt-4">
-                    <label className="block text-sm font-medium text-slate-700">Assign Tour Guide</label>
-                   
-                    {/*dropdown*/}
-                    
+                <div className="space-y-5">
+                    {/* Tour Guide */}
+                    <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Tour Guide -
+                    </label>
                     <select
-                    value={assignedGuideId}
-                    onChange={(e) => setAssignedGuideId(e.target.value)}
-                    className="mt-1 w-full sm:w-[380px] rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                        value={assignedGuideId}
+                        onChange={(e) => setAssignedGuideId(e.target.value)}
+                        className="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-200"
                     >
-                    <option value="">— Select a guide —</option>
-                    {guides.map((g) => (
+                        <option value="">— Select a guide —</option>
+                        {guides.map((g) => (
                         <option key={g._id} value={g._id}>
-                        {g.fullName || g.name || g.email || g._id}
+                            {guideLabel(g)}
                         </option>
-                    ))}
+                        ))}
                     </select>
                     {doc._guide && (
-                    <p className="mt-2 text-sm text-slate-600">
+                        <p className="mt-2 text-xs text-slate-500">
                         Currently assigned: <b>{doc._guide.fullName || doc._guide.email || doc._guide._id}</b>
-                    </p>
+                        </p>
                     )}
-                </div>
-
-                {/* Vehicles */}
-                <div className="mt-6">
-                    <label className="block text-sm font-medium text-slate-700">Assign Vehicles</label>
-                    <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                   
-                   {/* checkbox */}
-
-                    {vehicles.map((v) => {
-                        const checked = assignedVehicleIds.includes(v._id);
-                        return (
-                        <label key={v._id} className="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2">
-                            <input type="checkbox" checked={checked} onChange={() => onToggleVehicle(v._id)} />
-                            <span className="text-sm text-slate-800 truncate">
-                            {v.numberPlate || v.vehicleModel || v._id} • {v.vehicleType || ""}
-                            </span>
-                        </label>
-                        );
-                    })}
                     </div>
 
-                    {Array.isArray(doc._vehicles) && doc._vehicles.length > 0 && (
-                    <p className="mt-2 text-sm text-slate-600">
-                        Currently assigned: {doc._vehicles.map((v) => v.numberPlate || v._id).join(", ")}
-                    </p>
-                    )}
-                </div>
-
-                {/* Notes */}
-                
-                <div className="mt-6">
-                    <label className="block text-sm font-medium text-slate-700">Notes</label>
-                    <textarea
-                    rows={3}
-                    value={assignmentNotes}
-                    onChange={(e) => setAssignmentNotes(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
-                    placeholder="Internal notes about this assignment..."
-                    />
-                </div>
-
-                {/* save button */}
-
-                <div className="mt-6 flex items-center gap-3">
-                    <button
-                    type="button"
-                    onClick={onSaveAssignment}
-                    disabled={saving}
-                    className="inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    {/* Vehicle */}
+                    <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Vehicle -
+                    </label>
+                    <select
+                        value={assignedVehicleId}
+                        onChange={(e) => setAssignedVehicleId(e.target.value)}
+                        className="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-200"
                     >
-                    {saving ? "Saving..." : "Save Assignment"}
+                        <option value="">— Select a vehicle —</option>
+                        {vehicles.map((v) => (
+                        <option key={v._id} value={v._id}>
+                            {v.seatingCapacity ? `${v.seatingCapacity} seats` : "No seats info"} • {v.vehicleType || ""}
+                        </option>
+                        ))}
+                    </select>
+                    {Array.isArray(doc._vehicles) && doc._vehicles.length > 0 && (
+                        <p className="mt-2 text-xs text-slate-500">
+                        Currently assigned: {doc._vehicles.map((v) => v.seatingCapacity ? `${v.seatingCapacity} seats` : v._id).join(", ")}
+                        </p>
+                    )}
+                    </div>
+
+                    {/* Notes */}
+                    <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Note -
+                    </label>
+                    <textarea
+                        rows={3}
+                        value={assignmentNotes}
+                        onChange={(e) => setAssignmentNotes(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-200"
+                        placeholder="Internal notes about this assignment..."
+                    />
+                    </div>
+
+                    {/* Save Button */}
+                    <div className="flex items-center gap-3 pt-2">
+                    <button
+                        type="button"
+                        onClick={onSaveAssignment}
+                        disabled={saving}
+                        className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                        {saving ? "Saving..." : "Save Assignment"}
                     </button>
                     {saveMsg && <span className="text-sm text-slate-700">{saveMsg}</span>}
+                    </div>
                 </div>
                 </div>
+                )}
 
                 {/* Back to list */}
                 <div className="flex">
@@ -363,8 +377,12 @@ export default function CustomBookView() {
 
     function StatusPill({ status }) {
     const map = {
-        approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
         pending: "bg-amber-50 text-amber-700 border-amber-200",
+        approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        assigned: "bg-blue-50 text-blue-700 border-blue-200",
+        confirmed: "bg-green-50 text-green-700 border-green-200",
+        completed: "bg-purple-50 text-purple-700 border-purple-200",
+        cancelled: "bg-red-50 text-red-700 border-red-200",
     };
     const cls = map[status] || "bg-gray-50 text-gray-700 border-gray-200";
     return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${cls}`}>{status}</span>;

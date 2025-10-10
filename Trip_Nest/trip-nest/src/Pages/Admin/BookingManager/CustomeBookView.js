@@ -53,24 +53,66 @@ export default function CustomBookView() {
         return () => { live = false; };
     }, [API_BASE, id]);
 
-    // Load options (guides, vehicles)
+    // Load options (guides, vehicles) and filter out already-assigned ones
     useEffect(() => {
         let live = true;
         (async () => {
         try {
-            const [g, v] = await Promise.all([
+            const [g, v, regularBookings, customBookings] = await Promise.all([
             fetch(`${API_BASE}/guide-applications?limit=200`, { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
             fetch(`${API_BASE}/vehicles?limit=200`, { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
+            fetch(`${API_BASE}/bookings/all`, { credentials: "include" }).then(r => r.json()).catch(() => []),
+            fetch(`${API_BASE}/custom-packages`, { credentials: "include" }).then(r => r.json()).catch(() => []),
             ]);
             if (!live) return;
-            setGuides(Array.isArray(g) ? g : g.items || []);
-            setVehicles(Array.isArray(v) ? v : v.items || []);
+            
+            // Collect assigned guide IDs and vehicle IDs from both regular and custom bookings
+            const assignedGuideIds = new Set();
+            const assignedVehicleIds = new Set();
+            
+            // From regular bookings
+            if (Array.isArray(regularBookings)) {
+                regularBookings.forEach(b => {
+                    if (b._id !== id && b.assignedGuideId) {
+                        assignedGuideIds.add(typeof b.assignedGuideId === 'object' ? b.assignedGuideId._id : b.assignedGuideId);
+                    }
+                    if (b._id !== id && Array.isArray(b.assignedVehicleIds)) {
+                        b.assignedVehicleIds.forEach(v => {
+                            assignedVehicleIds.add(typeof v === 'object' ? v._id : v);
+                        });
+                    }
+                });
+            }
+            
+            // From custom bookings
+            if (Array.isArray(customBookings)) {
+                customBookings.forEach(cb => {
+                    if (cb._id !== id && cb.assignedGuideId) {
+                        assignedGuideIds.add(typeof cb.assignedGuideId === 'object' ? cb.assignedGuideId._id : cb.assignedGuideId);
+                    }
+                    if (cb._id !== id && Array.isArray(cb.assignedVehicleIds)) {
+                        cb.assignedVehicleIds.forEach(v => {
+                            assignedVehicleIds.add(typeof v === 'object' ? v._id : v);
+                        });
+                    }
+                });
+            }
+            
+            // Filter out already assigned guides and vehicles
+            const allGuides = Array.isArray(g) ? g : g.items || [];
+            const availableGuides = allGuides.filter(guide => !assignedGuideIds.has(guide._id));
+            
+            const allVehicles = Array.isArray(v) ? v : v.items || [];
+            const availableVehicles = allVehicles.filter(vehicle => !assignedVehicleIds.has(vehicle._id));
+            
+            setGuides(availableGuides);
+            setVehicles(availableVehicles);
         } catch {
             /* ignore for options */
         }
         })();
         return () => { live = false; };
-    }, [API_BASE]);
+    }, [API_BASE, id]);
 
     const onSelectVehicle = (vid) => {
         setAssignedVehicleId(vid);

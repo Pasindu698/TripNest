@@ -251,23 +251,78 @@ export default function CheckoutSuccess() {
     const [savingAssignment, setSavingAssignment] = useState(false);
     const [assignmentMsg, setAssignmentMsg] = useState("");
 
-    // Fetch guides and vehicles
+    // Fetch guides, vehicles, and all bookings (regular + custom) to filter assigned ones
     useEffect(() => {
         (async () => {
             try {
-                const [gRes, vRes] = await Promise.all([
+                const [gRes, vRes, bRes, cRes] = await Promise.all([
                     fetch(`${apiBase}/guide-applications`, { credentials: "include" }),
-                    fetch(`${apiBase}/vehicles`, { credentials: "include" })
+                    fetch(`${apiBase}/vehicles`, { credentials: "include" }),
+                    fetch(`${apiBase}/bookings/all`, { credentials: "include" }),
+                    fetch(`${apiBase}/custom-packages`, { credentials: "include" })
                 ]);
                 const gData = await gRes.json();
                 const vData = await vRes.json();
-                if (gRes.ok) setGuides(Array.isArray(gData) ? gData : gData.items || []);
-                if (vRes.ok) setVehicles(Array.isArray(vData) ? vData : vData.items || []);
+                const bData = await bRes.json();
+                const cData = await cRes.json();
+                
+                // Get all assigned guide IDs and vehicle IDs from other bookings (regular + custom)
+                const assignedGuideIds = new Set();
+                const assignedVehicleIds = new Set();
+                
+                // From regular bookings
+                if (bRes.ok && Array.isArray(bData)) {
+                    bData.forEach(b => {
+                        // Exclude current booking
+                        if (b._id !== booking?._id) {
+                            // Collect assigned guide IDs
+                            if (b.assignedGuideId) {
+                                assignedGuideIds.add(typeof b.assignedGuideId === 'object' ? b.assignedGuideId._id : b.assignedGuideId);
+                            }
+                            // Collect assigned vehicle IDs
+                            if (Array.isArray(b.assignedVehicleIds)) {
+                                b.assignedVehicleIds.forEach(v => {
+                                    assignedVehicleIds.add(typeof v === 'object' ? v._id : v);
+                                });
+                            }
+                        }
+                    });
+                }
+                
+                // From custom bookings
+                if (cRes.ok && Array.isArray(cData)) {
+                    cData.forEach(cb => {
+                        // Collect assigned guide IDs
+                        if (cb.assignedGuideId) {
+                            assignedGuideIds.add(typeof cb.assignedGuideId === 'object' ? cb.assignedGuideId._id : cb.assignedGuideId);
+                        }
+                        // Collect assigned vehicle IDs
+                        if (Array.isArray(cb.assignedVehicleIds)) {
+                            cb.assignedVehicleIds.forEach(v => {
+                                assignedVehicleIds.add(typeof v === 'object' ? v._id : v);
+                            });
+                        }
+                    });
+                }
+                
+                // Filter out already assigned guides
+                if (gRes.ok) {
+                    const allGuides = Array.isArray(gData) ? gData : gData.items || [];
+                    const availableGuides = allGuides.filter(g => !assignedGuideIds.has(g._id));
+                    setGuides(availableGuides);
+                }
+                
+                // Filter out already assigned vehicles
+                if (vRes.ok) {
+                    const allVehicles = Array.isArray(vData) ? vData : vData.items || [];
+                    const availableVehicles = allVehicles.filter(v => !assignedVehicleIds.has(v._id));
+                    setVehicles(availableVehicles);
+                }
             } catch (e) {
                 console.error("Failed to load guides/vehicles", e);
             }
         })();
-    }, [apiBase]);
+    }, [apiBase, booking?._id]);
 
     // Initialize assignment fields when booking loads
     useEffect(() => {

@@ -1,6 +1,52 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+// Helper function to extract only digits
+function onlyDigits(v) {
+    return String(v || "").replace(/\D/g, "");
+}
+
+// Phone validation rules per country
+const PHONE_RULES = {
+    LK: { localMin: 9, localMax: 9, placeholder: "07XXXXXXX" },
+    IN: { localMin: 10, localMax: 10, placeholder: "9XXXXXXXXX" },
+    US: { localMin: 10, localMax: 10, placeholder: "2015550123" },
+    CA: { localMin: 10, localMax: 10, placeholder: "4165550123" },
+    SG: { localMin: 8, localMax: 8, placeholder: "81234567" },
+    AE: { localMin: 9, localMax: 9, placeholder: "512345678" },
+    JP: { localMin: 10, localMax: 11, placeholder: "09012345678" },
+    CN: { localMin: 11, localMax: 11, placeholder: "13800138000" },
+};
+
+// Get phone rules for a country
+function getPhoneRules(code, phoneCode) {
+    const r = PHONE_RULES[code];
+    if (r) return r;
+    const dialDigits = onlyDigits(phoneCode);
+    const localMax = Math.max(6, 15 - dialDigits.length);
+    return { localMin: 6, localMax, placeholder: "Phone number" };
+}
+
+// Countries with dial codes
+const COUNTRIES_ALLOWED = [
+    { code: "LK", name: "Sri Lanka", dial: "+94" },
+    { code: "IN", name: "India", dial: "+91" },
+    { code: "US", name: "United States", dial: "+1" },
+    { code: "GB", name: "United Kingdom", dial: "+44" },
+    { code: "AU", name: "Australia", dial: "+61" },
+    { code: "AE", name: "United Arab Emirates", dial: "+971" },
+    { code: "SG", name: "Singapore", dial: "+65" },
+    { code: "DE", name: "Germany", dial: "+49" },
+    { code: "FR", name: "France", dial: "+33" },
+    { code: "CA", name: "Canada", dial: "+1" },
+    { code: "NZ", name: "New Zealand", dial: "+64" },
+    { code: "JP", name: "Japan", dial: "+81" },
+    { code: "CN", name: "China", dial: "+86" },
+    { code: "MY", name: "Malaysia", dial: "+60" },
+    { code: "TH", name: "Thailand", dial: "+66" },
+    { code: "ID", name: "Indonesia", dial: "+62" },
+];
+
 export default function CustomizePackage() {
     const navigate = useNavigate();
 
@@ -15,7 +61,8 @@ export default function CustomizePackage() {
         fullName: "",
         email: "",
         phone: "",
-        country: "",
+        country: "LK",
+        phoneCode: "+94",
         travellers: 1,
         startDate: "",
         endDate: "",
@@ -48,12 +95,6 @@ export default function CustomizePackage() {
         setErrors((e) => ({ ...e, [name]: "" })); // clear inline error as user edits
     };
 
-    // Enforce only digits and max 15 for phone
-    const onPhoneInput = (e) => {
-        const digits = e.target.value.replace(/\D/g, "").slice(0, 15);
-        setField("phone", digits);
-    };
-
     // ----- Validation -----
     const validate = () => {
         const err = {};
@@ -63,11 +104,20 @@ export default function CustomizePackage() {
         if (!form.email.trim()) err.email = "Email is required.";
         else if (!emailOk(form.email)) err.email = "Enter a valid email address.";
 
-        if (!form.phone.trim()) err.phone = "Phone number is required.";
-        else if (form.phone.replace(/\D/g, "").length > 15)
-        err.phone = "Phone number should not exceed 15 digits.";
+        const country = COUNTRIES_ALLOWED.find(c => c.code === form.country);
+        if (!country) {
+            err.country = "Select a valid country";
+        }
 
-        if (!form.country.trim()) err.country = "Country is required.";
+        const rules = getPhoneRules(form.country, form.phoneCode);
+        const digits = onlyDigits(form.phone);
+        if (digits.length < rules.localMin || digits.length > rules.localMax) {
+            const range =
+                rules.localMin === rules.localMax
+                    ? `${rules.localMax} digits`
+                    : `${rules.localMin}-${rules.localMax} digits`;
+            err.phone = `Enter a valid ${range} number for the selected country`;
+        }
 
         const trav = Number(form.travellers);
         if (!trav || trav < 1) err.travellers = "Enter at least 1 traveller.";
@@ -86,6 +136,7 @@ export default function CustomizePackage() {
 
         const dur = Number(form.duration);
         if (!dur || dur < 1) err.duration = "Duration must be at least 1 day.";
+        else if (dur > 60) err.duration = "Duration cannot exceed 60 days.";
 
         if (!form.destinations.trim())
         err.destinations = "Please enter at least one preferred destination.";
@@ -137,20 +188,6 @@ export default function CustomizePackage() {
         setSubmitting(false);
         }
     };
-
-    // A tiny country list
-    const countries = [
-        "Sri Lanka",
-        "India",
-        "United States",
-        "United Kingdom",
-        "Australia",
-        "Canada",
-        "Japan",
-        "Germany",
-        "France",
-        "Other",
-    ];
 
     return (
         <div className="min-h-screen bg-[#F4F8FB]">
@@ -225,46 +262,82 @@ export default function CustomizePackage() {
                     )}
                     </div>
 
+                    {/* Country */}
+                    <div>
+                    <label className="block text-sm font-medium text-slate-700">
+                        Country/Region<span className="text-red-500"> *</span>
+                    </label>
+                    <select
+                        value={form.country}
+                        onChange={(e) => {
+                            const code = e.target.value;
+                            const match = COUNTRIES_ALLOWED.find(c => c.code === code);
+                            const nextDial = match?.dial || form.phoneCode;
+
+                            const rules = getPhoneRules(code, nextDial);
+                            const clipped = onlyDigits(form.phone).slice(0, rules.localMax);
+
+                            setForm(f => ({
+                                ...f,
+                                country: code,
+                                phoneCode: nextDial,
+                                phone: clipped,
+                            }));
+                            setErrors(er => ({ ...er, country: "" }));
+                        }}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                    >
+                        {COUNTRIES_ALLOWED.map((c) => (
+                            <option key={c.code} value={c.code}>{c.name}</option>
+                        ))}
+                    </select>
+                    {errors.country && (
+                        <p className="mt-1 text-xs text-red-600">{errors.country}</p>
+                    )}
+                    </div>
+
                     {/* Phone */}
                     <div>
                     <label className="block text-sm font-medium text-slate-700">
                         Phone Number<span className="text-red-500"> *</span>
                     </label>
-                    <input
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={form.phone}
-                        onChange={onPhoneInput}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
-                        placeholder="Digits only, max 15"
-                    />
-                    <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                        <span>{form.phone.length}/15</span>
+                    <div className="flex gap-2">
+                        <select
+                            value={form.phoneCode}
+                            onChange={(e) => {
+                                const nextCode = e.target.value;
+                                const rules = getPhoneRules(form.country, nextCode);
+                                const clipped = onlyDigits(form.phone).slice(0, rules.localMax);
+                                setForm(f => ({ ...f, phoneCode: nextCode, phone: clipped }));
+                                setErrors(er => ({ ...er, phone: "" }));
+                            }}
+                            className="border rounded-lg px-3 py-2 w-32"
+                            title="Dialing code"
+                        >
+                            {COUNTRIES_ALLOWED.map(c => (
+                                <option key={c.code} value={c.dial}>
+                                    {c.code} {c.dial}
+                                </option>
+                            ))}
+                        </select>
+
+                        <input
+                            inputMode="tel"
+                            value={form.phone}
+                            onChange={(e) => {
+                                const rules = getPhoneRules(form.country, form.phoneCode);
+                                const digits = onlyDigits(e.target.value);
+                                const clipped = digits.slice(0, rules.localMax);
+                                setForm(f => ({ ...f, phone: clipped }));
+                                setErrors(er => ({ ...er, phone: "" }));
+                            }}
+                            maxLength={getPhoneRules(form.country, form.phoneCode).localMax}
+                            className="flex-1 border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
+                            placeholder={getPhoneRules(form.country, form.phoneCode).placeholder}
+                        />
                     </div>
                     {errors.phone && (
                         <p className="mt-1 text-xs text-red-600">{errors.phone}</p>
-                    )}
-                    </div>
-
-                    {/* Country */}
-                    <div>
-                    <label className="block text-sm font-medium text-slate-700">
-                        Country<span className="text-red-500"> *</span>
-                    </label>
-                    <select
-                        value={form.country}
-                        onChange={(e) => setField("country", e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-200"
-                    >
-                        <option value="">Select country</option>
-                        {countries.map((c) => (
-                        <option key={c} value={c}>
-                            {c}
-                        </option>
-                        ))}
-                    </select>
-                    {errors.country && (
-                        <p className="mt-1 text-xs text-red-600">{errors.country}</p>
                     )}
                     </div>
 
@@ -393,8 +466,9 @@ export default function CustomizePackage() {
                 </p>
                 <ul className="mt-4 space-y-2 text-sm text-slate-600">
                     <li>• No past dates allowed.</li>
-                    <li>• Phone: digits only, max 15.</li>
-                    <li>• Duration and travellers must be positive.</li>
+                    <li>• Phone number validated by country.</li>
+                    <li>• Duration: 1-60 days.</li>
+                    <li>• Travellers must be at least 1.</li>
                 </ul>
                 </div>
             </aside>

@@ -1,10 +1,8 @@
+//combination of customize and booking packages
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 // import CustomeBookDetails from "./CustomeBookDetails";
 
-/** -----------------------------------------------------------
- * Helpers (module scope so subcomponents can use them)
- * ---------------------------------------------------------- */
 const money = (n) =>
     Number(n || 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
 

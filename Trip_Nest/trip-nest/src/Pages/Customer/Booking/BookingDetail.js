@@ -219,6 +219,7 @@ export default function BookingDetail() {
                     </div>
                 </div>
 
+                 {/* increase no of tourist */}       
                 {/* Qty + price */}
                 <div className="mt-6 flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -229,6 +230,8 @@ export default function BookingDetail() {
                     >
                         –
                     </button>
+
+                    {/* quantity logic */}
                     <div className="min-w-[2ch] text-xl font-medium text-center">{qty}</div>
                     <button
                         onClick={() => setQty((q) => Math.min(max, q + 1))}

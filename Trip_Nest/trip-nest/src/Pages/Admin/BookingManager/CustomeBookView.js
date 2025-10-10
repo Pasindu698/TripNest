@@ -28,6 +28,7 @@ export default function CustomBookView() {
     );
 
     // Load doc
+    //load custome package data
     useEffect(() => {
         let live = true;
         (async () => {
@@ -76,6 +77,7 @@ export default function CustomBookView() {
         );
     };
 
+    //assiggment logic
     const onSaveAssignment = async () => {
         setSaving(true);
         setSaveMsg("");
@@ -102,6 +104,7 @@ export default function CustomBookView() {
     };
 
     // ---- STATUS ACTIONS (only two buttons) ----
+    //approve and reject
     async function approve() {
         if (!id) return;
         try {
@@ -125,6 +128,7 @@ export default function CustomBookView() {
         }
     }
 
+    //update status to approved
     async function rejectAndDelete() {
         if (!id) return;
         const yes = window.confirm("Reject this request and delete it permanently?");
@@ -252,6 +256,8 @@ export default function CustomBookView() {
                 {/* Guide */}
                 <div className="mt-4">
                     <label className="block text-sm font-medium text-slate-700">Assign Tour Guide</label>
+                    
+                    {/* drpdown */}
                     <select
                     value={assignedGuideId}
                     onChange={(e) => setAssignedGuideId(e.target.value)}
@@ -275,6 +281,8 @@ export default function CustomBookView() {
                 <div className="mt-6">
                     <label className="block text-sm font-medium text-slate-700">Assign Vehicles</label>
                     <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                   
+                   {/* checkbox */}
                     {vehicles.map((v) => {
                         const checked = assignedVehicleIds.includes(v._id);
                         return (

@@ -8,6 +8,9 @@ exports.createOffer = async (req, res) => {
         if (!name || !startDate || !endDate || discountPercent == null) {
             return res.status(400).json({ error: "name, startDate, endDate, discountPercent are required" });
         }
+        if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 100) {
+            return res.status(400).json({ error: "discountPercent must be a whole number between 1 and 100" });
+        }
         const offer = await Offer.create({ name, description, startDate, endDate, discountPercent });
         if (Array.isArray(packageIds) && packageIds.length) {
             await Package.updateMany(
@@ -46,6 +49,11 @@ exports.updateOffer = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid id" });
         const { name, description, startDate, endDate, discountPercent } = req.body;
+        
+        if (discountPercent !== undefined && (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 100)) {
+            return res.status(400).json({ error: "discountPercent must be a whole number between 1 and 100" });
+        }
+        
         const updated = await Offer.findByIdAndUpdate(
             req.params.id,
             { name, description, startDate, endDate, discountPercent },

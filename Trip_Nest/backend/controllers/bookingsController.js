@@ -6,6 +6,7 @@ const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 const onlyDigits = (s) => String(s || "").replace(/\D/g, "");
 const isAdmin = (u) => Array.isArray(u?.roles) && u.roles.includes("admin");
 
+//export create booking
 exports.createBooking = async (req, res, next) => {
     try {
         const { packageId, qty, customer, pricing, payment } = req.body || {};
@@ -13,23 +14,29 @@ exports.createBooking = async (req, res, next) => {
         if (!Types.ObjectId.isValid(packageId)) {
             return res.status(400).json({ error: "Invalid packageId" });
         }
+
         const pkg = await Package.findById(packageId).lean();
         if (!pkg) return res.status(404).json({ error: "Package not found" });
         const q = Number(qty || 0);
         if (!Number.isFinite(q) || q < 1) {
             return res.status(400).json({ error: "Invalid qty" });
         }
+
         if (q > Number(pkg.maxTourist || 10)) {
             return res.status(400).json({ error: "Quantity exceeds package limit" });
         }
+
         const c = customer || {};
         const errors = {};
         if (!String(c.firstName || "").trim()) errors.firstName = "Required";
         if (!String(c.lastName || "").trim()) errors.lastName = "Required";
         if (!EMAIL_RX.test(String(c.email || "").trim())) errors.email = "Enter a valid email";
+
+
         if (!String(c.country || "").trim()) errors.country = "Select a valid country";
         const e164 = onlyDigits(c.phoneCode) + onlyDigits(c.phone);
         if (e164.length < 6 || e164.length > 15) errors.phone = "Enter a valid phone number";
+
         if (Object.keys(errors).length) return res.status(400).json({ errors });
         const unit = Number(pkg.price || 0);
         const subtotal = unit * q;
@@ -199,6 +206,7 @@ exports.updateBooking = async (req, res, next) => {
                 b.customer.requests = String(c.requests || "");
             }
         }
+        
         if (typeof body.qty !== "undefined") {
             const q = Number(body.qty);
             if (!Number.isFinite(q) || q < 1) {
@@ -235,6 +243,8 @@ exports.updateBooking = async (req, res, next) => {
     }
 };
 
+
+//delete booking
 exports.deleteBooking = async (req, res) => {
     try {
         const { id } = req.params;

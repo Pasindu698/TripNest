@@ -405,14 +405,7 @@ function formatTel(s) {
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                {/* Assigned Vehicles Button */}
-                <button
-                    onClick={handleShowAssignedVehicles}
-                    className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white"
-                    title="View Assigned Vehicles"
-                >
-                    Assigned Vehicles
-                </button>
+               
                 {/* WhatsApp Button - Opens directly to WhatsApp Web */}
                 <a
                     href="https://web.whatsapp.com/"
@@ -426,6 +419,15 @@ function formatTel(s) {
                     </svg>
                     WhatsApp Web
                 </a>
+                 {/* Assigned Vehicles Button */}
+                <button
+                    onClick={handleShowAssignedVehicles}
+                    className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white"
+                    title="View Assigned Vehicles"
+                >
+                    Assigned Vehicles
+                </button>
+                
                 <Link to="/admin/driver-form">
                     <button className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white">
                     Add Drivers

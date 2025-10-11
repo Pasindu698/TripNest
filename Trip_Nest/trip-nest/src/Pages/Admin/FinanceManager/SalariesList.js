@@ -37,7 +37,8 @@ import {
   Receipt,
   LogOut,
   ArrowRight,
-  RefreshCw
+  RefreshCw,
+  Search
 } from "lucide-react";
 
 export default function SalariesList() {
@@ -67,6 +68,7 @@ export default function SalariesList() {
   const [deletingSalaryId, setDeletingSalaryId] = useState("");
   const [editingSalary, setEditingSalary] = useState(null);
   const [paidMap, setPaidMap] = useState({});
+  const [taxSearchQuery, setTaxSearchQuery] = useState("");
 
   // Helper to compute net salary from base + components (earnings - deductions)
   function computeNetAmount(salary) {
@@ -867,8 +869,9 @@ export default function SalariesList() {
     totalExpenses: payrollTotal
   };
   const recentIncomeTotal = useMemo(() => {
-    return (financialData.recentTransactions || []).reduce((sum, t) => sum + (t.amount || 0), 0);
-  }, [financialData.recentTransactions]);
+    // Sum of the exact list shown in the Income Sources section
+    return (financialData.incomeSources || []).reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  }, [financialData.incomeSources]);
   summaryData.totalIncome = recentIncomeTotal;
   summaryData.totalBalance = recentIncomeTotal - payrollTotal;
 
@@ -904,11 +907,87 @@ export default function SalariesList() {
     return normalized;
   }, [salaries, expenses]);
 
+  // Tax calculation helper functions
+  const calculateBookingTax = (booking) => {
+    const amount = booking.pricing?.total || 0;
+    const serviceTaxRate = 0.18; // 18% service tax
+    const incomeTaxRate = 0.10; // 10% income tax on revenue
+    return {
+      serviceTax: amount * serviceTaxRate,
+      incomeTax: amount * incomeTaxRate,
+      total: amount * (serviceTaxRate + incomeTaxRate)
+    };
+  };
+
+  const calculatePayrollTax = (amount) => {
+    const payrollTaxRate = 0.08; // 8% company payroll tax (what company pays for employees/vehicles)
+    return {
+      payrollTax: amount * payrollTaxRate,
+      socialSecurity: 0, // No social security for this calculation
+      total: amount * payrollTaxRate
+    };
+  };
+
   // Use real data from bookings
   const recentTransactions = financialData.recentTransactions;
   const incomeSources = financialData.incomeSources;
   const incomeChartData = financialData.incomeChartData;
   const expenseTrendData = financialData.expenseTrendData;
+
+  // Recent tax transactions
+  const recentTaxTransactions = React.useMemo(() => {
+    const confirmedBookings = bookings.filter(booking => 
+      booking.status === "confirmed" || booking.status === "created"
+    );
+    
+    // Create booking tax records
+    const bookingTaxes = confirmedBookings.slice(0, 2).map(booking => {
+      const taxes = calculateBookingTax(booking);
+      return {
+        id: `booking-${booking._id}`,
+        name: `${booking.packageSnapshot?.name || "Package"} - Tax`,
+        date: new Date(booking.createdAt).toLocaleDateString(),
+        amount: taxes.total,
+        type: "Booking Tax",
+        icon: Plane,
+        color: "text-blue-500"
+      };
+    });
+
+    // Create salary tax records
+    const salaryTaxes = salaries.slice(0, 2).map(salary => {
+      const amount = computeNetAmount(salary);
+      const taxes = calculatePayrollTax(amount);
+      return {
+        id: `salary-${salary._id}`,
+        name: `${(salary.employee && (salary.employee.fullName || salary.employee.name)) || "Employee"} - Tax`,
+        date: new Date(salary.effectiveFrom).toLocaleDateString(),
+        amount: taxes.total,
+        type: "Salary Tax",
+        icon: Briefcase,
+        color: "text-green-500"
+      };
+    });
+
+    // Create vehicle tax records
+    const vehicleTaxes = expenses.filter(e => e.type === "vehicle").slice(0, 1).map(expense => {
+      const amount = Number(expense.amount || 0);
+      const taxes = calculatePayrollTax(amount);
+      return {
+        id: `vehicle-${expense.id}`,
+        name: `${expense.recipientName || "Vehicle"} - Tax`,
+        date: expense.date ? new Date(expense.date).toLocaleDateString() : "",
+        amount: taxes.total,
+        type: "Vehicle Tax",
+        icon: Bus,
+        color: "text-purple-500"
+      };
+    });
+
+    return [...bookingTaxes, ...salaryTaxes, ...vehicleTaxes]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 5);
+  }, [bookings, salaries, expenses]);
 
   const financialOverviewData = [
     { name: "Total Balance", value: summaryData.totalBalance, color: "#8B5CF6" },
@@ -919,7 +998,8 @@ export default function SalariesList() {
   const navigationItems = [
     { id: "dashboard", label: "Dashboard", icon: Grid3X3 },
     { id: "income", label: "Income", icon: Wallet },
-    { id: "payroll", label: "Payroll", icon: Briefcase }
+    { id: "payroll", label: "Payroll", icon: Briefcase },
+    { id: "tax", label: "Tax", icon: Receipt }
   ];
 
   const renderDashboard = () => (
@@ -1009,14 +1089,14 @@ export default function SalariesList() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Recent Bookings</h3>
-              <p className="text-sm text-gray-600">Latest customer payments and bookings</p>
+              <p className="text-sm text-gray-600">Latest customer payments</p>
             </div>
             <button className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1">
               See All <ArrowRight className="w-4 h-4" />
             </button>
           </div>
           <div className="space-y-4">
-            {recentTransactions.map((transaction) => {
+            {recentTransactions.slice(0, 4).map((transaction) => {
               const IconComponent = transaction.icon;
               return (
                 <div key={transaction.id} className="flex items-center justify-between">
@@ -1025,18 +1105,18 @@ export default function SalariesList() {
                       <IconComponent className={`w-5 h-5 ${transaction.color}`} />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">{transaction.name}</p>
-                      <p className="text-sm text-gray-500">{transaction.date}</p>
+                      <p className="font-medium text-gray-900 text-sm">{transaction.name}</p>
+                      <p className="text-xs text-gray-500">{transaction.date}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`font-semibold ${transaction.amount < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    <span className={`font-semibold text-sm ${transaction.amount < 0 ? 'text-red-600' : 'text-green-600'}`}>
                       {transaction.amount < 0 ? '-' : '+'} ${Math.abs(transaction.amount).toLocaleString()}
                     </span>
                     {transaction.amount < 0 ? (
-                      <TrendingDown className="w-4 h-4 text-red-500" />
+                      <TrendingDown className="w-3 h-3 text-red-500" />
                     ) : (
-                      <TrendingUp className="w-4 h-4 text-green-500" />
+                      <TrendingUp className="w-3 h-3 text-green-500" />
                     )}
                   </div>
                 </div>
@@ -1045,16 +1125,22 @@ export default function SalariesList() {
           </div>
         </div>
       </div>
-      {/* Recent Salary Updates & Vehicle Payments (Full width below) */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border mt-6 max-w-3xl mx-auto w-full">
+
+      {/* Recent Payroll and Taxes Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        {/* Recent Payroll (Left) */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">Recent Salary Updates & Vehicle Payments</h3>
             <p className="text-sm text-gray-600">Latest payouts to employees and vehicles</p>
           </div>
+            <button className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1">
+              See All <ArrowRight className="w-4 h-4" />
+            </button>
         </div>
         <div className="space-y-4">
-          {recentPayrollItems.map((item) => {
+            {recentPayrollItems.slice(0, 5).map((item) => {
             const IconComponent = item.icon;
             return (
               <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between">
@@ -1063,20 +1149,63 @@ export default function SalariesList() {
                     <IconComponent className={`w-5 h-5 ${item.kind === 'vehicle' ? 'text-green-600' : 'text-blue-600'}`} />
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">{item.name}</p>
-                    <p className="text-sm text-gray-500">{item.date}</p>
+                      <p className="font-medium text-gray-900 text-sm">{item.name}</p>
+                      <p className="text-xs text-gray-500">{item.date}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-red-600">- ${Number(item.amount || 0).toLocaleString()}</span>
-                  <TrendingDown className="w-4 h-4 text-red-500" />
+                    <span className="font-semibold text-sm text-red-600">- ${Number(item.amount || 0).toLocaleString()}</span>
+                    <TrendingDown className="w-3 h-3 text-red-500" />
                 </div>
               </div>
             );
           })}
           {recentPayrollItems.length === 0 && (
-            <div className="text-center py-8 text-gray-500 text-sm">No payouts yet.</div>
-          )}
+              <div className="text-center py-4 text-gray-500 text-sm">No payouts yet.</div>
+            )}
+          </div>
+        </div>
+
+        {/* Recent Taxes (Right) */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">Recent Taxes</h3>
+              <p className="text-sm text-gray-600">Latest tax calculations</p>
+            </div>
+            <button className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1">
+              See All <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="space-y-4">
+            {recentTaxTransactions.length > 0 ? recentTaxTransactions.map((tax) => {
+              const IconComponent = tax.icon;
+              return (
+                <div key={tax.id} className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tax.color.replace('text-', 'bg-').replace('-500', '-100')}`}>
+                      <IconComponent className={`w-5 h-5 ${tax.color}`} />
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-900 text-sm">{tax.name}</p>
+                      <p className="text-xs text-gray-500">{tax.type} • {tax.date}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-orange-600">
+                      ${tax.amount.toFixed(2)}
+                    </span>
+                    <Receipt className="w-3 h-3 text-orange-500" />
+                  </div>
+                </div>
+              );
+            }) : (
+              <div className="text-center py-4 text-gray-500 text-sm">
+                <Receipt className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                <p>No recent taxes</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -1114,7 +1243,7 @@ export default function SalariesList() {
           </div>
           <button 
             onClick={downloadIncomePDF}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-800 border border-gray-300 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
           >
             <Download className="w-4 h-4" />
             Download PDF
@@ -1687,6 +1816,572 @@ export default function SalariesList() {
     </div>
   );
 
+  // Tax PDF Download function
+  const downloadTaxPDF = () => {
+    // Calculate real-time tax data from bookings and expenses
+    const confirmedBookings = bookings.filter(booking => 
+      booking.status === "confirmed" || booking.status === "created"
+    );
+    
+    // Calculate total taxes from bookings
+    let totalBookingTax = 0;
+    let totalServiceTax = 0;
+    let totalIncomeTax = 0;
+    
+    const bookingTaxRecords = confirmedBookings.map(booking => {
+      const taxes = calculateBookingTax(booking);
+      totalBookingTax += taxes.total;
+      totalServiceTax += taxes.serviceTax;
+      totalIncomeTax += taxes.incomeTax;
+      
+      return {
+        id: booking._id,
+        type: "Booking Tax",
+        name: booking.packageSnapshot?.name || "Package Booking",
+        customer: `${booking.customer?.firstName || ''} ${booking.customer?.lastName || ''}`.trim(),
+        amount: booking.pricing?.total || 0,
+        serviceTax: taxes.serviceTax,
+        incomeTax: taxes.incomeTax,
+        totalTax: taxes.total,
+        date: new Date(booking.createdAt).toLocaleDateString(),
+        status: "Calculated"
+      };
+    });
+
+    // Calculate payroll taxes from salaries
+    let totalPayrollTax = 0;
+    const salaryTaxRecords = salaries.map(salary => {
+      const amount = computeNetAmount(salary);
+      const taxes = calculatePayrollTax(amount);
+      totalPayrollTax += taxes.total;
+      
+      return {
+        id: salary._id,
+        type: "Salary Tax",
+        name: (salary.employee && (salary.employee.fullName || salary.employee.name)) || "Employee",
+        employeeType: salary.employee?.type || "employee",
+        amount: amount,
+        payrollTax: taxes.payrollTax,
+        totalTax: taxes.total,
+        date: new Date(salary.effectiveFrom).toLocaleDateString(),
+        status: "Calculated"
+      };
+    });
+
+    // Calculate vehicle expense taxes
+    let totalVehicleTax = 0;
+    const vehicleTaxRecords = expenses.filter(expense => expense.type === "vehicle").map(expense => {
+      const amount = Number(expense.amount || 0);
+      const taxes = calculatePayrollTax(amount);
+      totalVehicleTax += taxes.total;
+      
+      return {
+        id: expense.id,
+        type: "Vehicle Tax",
+        name: expense.recipientName || "Vehicle Expense",
+        category: expense.category,
+        amount: amount,
+        payrollTax: taxes.payrollTax,
+        totalTax: taxes.total,
+        date: expense.date ? new Date(expense.date).toLocaleDateString() : "",
+        status: "Calculated"
+      };
+    });
+
+    // Combine all tax records
+    const allTaxRecords = [...bookingTaxRecords, ...salaryTaxRecords, ...vehicleTaxRecords]
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const totalTaxLiability = totalBookingTax + totalPayrollTax + totalVehicleTax;
+
+    // Create new PDF document
+    const doc = new jsPDF();
+    
+    // Add logo to header
+    const logoUrl = '/src/Assets/TripLOGO.png';
+    try {
+      doc.addImage(logoUrl, 'PNG', 20, 15, 15, 15);
+    } catch (error) {
+      console.log('Logo not found, continuing without logo');
+    }
+    
+    // Header with company info
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(139, 92, 246); // Purple color
+    doc.text("TripNest", 40, 20);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Travel Management System", 40, 28);
+    
+    // Trip name
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Trip: All Active Trips", 40, 36);
+    
+    // Report title
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(220, 38, 127); // Pink color for tax report
+    doc.text("COMPREHENSIVE TAX REPORT", 20, 48);
+    
+    // Date
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 58);
+    
+    // Summary section
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text("TAX SUMMARY", 20, 75);
+    
+    doc.setFontSize(12);
+    doc.text(`Service Tax (18%): $${totalServiceTax.toLocaleString()}`, 30, 90);
+    doc.text(`Income Tax (10%): $${totalIncomeTax.toLocaleString()}`, 30, 105);
+    doc.text(`Company Payroll Tax (8%): $${(totalPayrollTax + totalVehicleTax).toLocaleString()}`, 30, 120);
+    doc.text(`Total Tax Liability: $${totalTaxLiability.toLocaleString()}`, 30, 135);
+    doc.text(`Total Records: ${allTaxRecords.length}`, 30, 150);
+    
+    // Tax records section
+    doc.setFontSize(16);
+    doc.text("DETAILED TAX RECORDS", 20, 170);
+    
+    doc.setFontSize(9);
+    let yPosition = 185;
+    
+    // Table headers
+    doc.setFont("helvetica", "bold");
+    doc.text("Type", 20, yPosition);
+    doc.text("Description", 45, yPosition);
+    doc.text("Amount", 100, yPosition);
+    doc.text("Tax", 125, yPosition);
+    doc.text("Net", 145, yPosition);
+    doc.text("Date", 165, yPosition);
+    
+    yPosition += 10;
+    doc.line(20, yPosition - 5, 190, yPosition - 5);
+    
+    // Table data
+    doc.setFont("helvetica", "normal");
+    allTaxRecords.slice(0, 25).forEach((record) => {
+      if (yPosition > 270) {
+        doc.addPage();
+        yPosition = 20;
+        // Repeat headers on new page
+        doc.setFont("helvetica", "bold");
+        doc.text("Type", 20, yPosition);
+        doc.text("Description", 45, yPosition);
+        doc.text("Amount", 100, yPosition);
+        doc.text("Tax", 125, yPosition);
+        doc.text("Net", 145, yPosition);
+        doc.text("Date", 165, yPosition);
+        yPosition += 10;
+        doc.line(20, yPosition - 5, 190, yPosition - 5);
+        doc.setFont("helvetica", "normal");
+      }
+      
+      const type = record.type === "Booking Tax" ? "Booking" : 
+                   record.type === "Salary Tax" ? "Salary" : "Vehicle";
+      const description = record.name.substring(0, 15);
+      const amount = `$${record.amount.toLocaleString()}`;
+      const tax = `$${record.totalTax.toFixed(2)}`;
+      const net = record.type === "Booking Tax" ? "-" : `$${(record.amount - record.totalTax).toFixed(2)}`;
+      const date = record.date;
+      
+      doc.text(type, 20, yPosition);
+      doc.text(description, 45, yPosition);
+      doc.text(amount, 100, yPosition);
+      doc.text(tax, 125, yPosition);
+      doc.text(net, 145, yPosition);
+      doc.text(date, 165, yPosition);
+      
+      yPosition += 7;
+    });
+    
+    // Footer with Finance Manager signature
+    const pageHeight = doc.internal.pageSize.height;
+    const footerY = pageHeight - 40;
+    
+    // Signature line
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Finance Manager Signature:", 20, footerY);
+    doc.line(20, footerY + 5, 80, footerY + 5);
+    
+    // Date line
+    doc.text("Date:", 100, footerY);
+    doc.line(100, footerY + 5, 150, footerY + 5);
+    
+    // Company info
+    doc.setFontSize(8);
+    doc.setTextColor(128, 128, 128);
+    doc.text("TripNest Travel Management System", 20, footerY + 15);
+    doc.text("283/3/A New Kandy Road, Malabe, Colombo, Sri Lanka", 20, footerY + 20);
+    doc.text("Email: tripnest@gmail.com | Phone: +94 761 234 567", 20, footerY + 25);
+    
+    // Save the PDF
+    doc.save(`comprehensive-tax-report-${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
+  const renderTax = () => {
+    // Calculate real-time tax data from bookings and expenses
+    const confirmedBookings = bookings.filter(booking => 
+      booking.status === "confirmed" || booking.status === "created"
+    );
+    
+    // Calculate total taxes from bookings
+    let totalBookingTax = 0;
+    let totalServiceTax = 0;
+    let totalIncomeTax = 0;
+    
+    const bookingTaxRecords = confirmedBookings.map(booking => {
+      const taxes = calculateBookingTax(booking);
+      totalBookingTax += taxes.total;
+      totalServiceTax += taxes.serviceTax;
+      totalIncomeTax += taxes.incomeTax;
+      
+      return {
+        id: booking._id,
+        type: "Booking Tax",
+        name: booking.packageSnapshot?.name || "Package Booking",
+        customer: `${booking.customer?.firstName || ''} ${booking.customer?.lastName || ''}`.trim(),
+        amount: booking.pricing?.total || 0,
+        serviceTax: taxes.serviceTax,
+        incomeTax: taxes.incomeTax,
+        totalTax: taxes.total,
+        date: new Date(booking.createdAt).toLocaleDateString(),
+        status: "Calculated"
+      };
+    });
+
+    // Calculate payroll taxes from salaries
+    let totalPayrollTax = 0;
+    const salaryTaxRecords = salaries.map(salary => {
+      const amount = computeNetAmount(salary);
+      const taxes = calculatePayrollTax(amount);
+      totalPayrollTax += taxes.total;
+      
+      return {
+        id: salary._id,
+        type: "Salary Tax",
+        name: (salary.employee && (salary.employee.fullName || salary.employee.name)) || "Employee",
+        employeeType: salary.employee?.type || "employee",
+        amount: amount,
+        payrollTax: taxes.payrollTax,
+        socialSecurity: taxes.socialSecurity,
+        totalTax: taxes.total,
+        date: new Date(salary.effectiveFrom).toLocaleDateString(),
+        status: "Calculated"
+      };
+    });
+
+    // Calculate vehicle expense taxes
+    let totalVehicleTax = 0;
+    const vehicleTaxRecords = expenses.filter(expense => expense.type === "vehicle").map(expense => {
+      const amount = Number(expense.amount || 0);
+      const taxes = calculatePayrollTax(amount);
+      totalVehicleTax += taxes.total;
+      
+      return {
+        id: expense.id,
+        type: "Vehicle Tax",
+        name: expense.recipientName || "Vehicle Expense",
+        category: expense.category,
+        amount: amount,
+        payrollTax: taxes.payrollTax,
+        socialSecurity: taxes.socialSecurity,
+        totalTax: taxes.total,
+        date: expense.date ? new Date(expense.date).toLocaleDateString() : "",
+        status: "Calculated"
+      };
+    });
+
+    // Combine all tax records and sort by date
+    const allTaxRecords = [...bookingTaxRecords, ...salaryTaxRecords, ...vehicleTaxRecords]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 15); // Show latest 15 records
+
+    // Filter tax records based on search query
+    const filteredTaxRecords = allTaxRecords.filter((record) => {
+      const searchTerm = taxSearchQuery.trim().toLowerCase();
+      if (!searchTerm) return true;
+      return (
+        (record.name || "").toLowerCase().includes(searchTerm) ||
+        (record.type || "").toLowerCase().includes(searchTerm) ||
+        (record.customer || "").toLowerCase().includes(searchTerm) ||
+        (record.employeeType || "").toLowerCase().includes(searchTerm) ||
+        (record.category || "").toLowerCase().includes(searchTerm) ||
+        (record.status || "").toLowerCase().includes(searchTerm) ||
+        record.amount.toString().includes(searchTerm) ||
+        record.totalTax.toString().includes(searchTerm)
+      );
+    });
+
+    const totalTaxLiability = totalBookingTax + totalPayrollTax + totalVehicleTax;
+    const netIncomeAfterTax = summaryData.totalIncome - totalTaxLiability;
+
+    // Generate monthly tax data from actual transactions
+    const monthlyTaxData = {};
+    allTaxRecords.forEach(record => {
+      const month = new Date(record.date).toLocaleDateString('en-US', { month: 'short' });
+      if (!monthlyTaxData[month]) {
+        monthlyTaxData[month] = { name: month, tax: 0, income: 0, payroll: 0 };
+      }
+      monthlyTaxData[month].tax += record.totalTax;
+      monthlyTaxData[month].income += record.amount;
+      if (record.type !== 'Booking Tax') {
+        monthlyTaxData[month].payroll += record.totalTax;
+      }
+    });
+    
+    const taxData = Object.values(monthlyTaxData).slice(0, 6);
+
+    return (
+      <div className="space-y-6">
+        {/* Real-time indicator */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span className="text-sm text-gray-600">Real-time tax calculations</span>
+          </div>
+          <div className="text-sm text-gray-500">
+            Last updated: {new Date().toLocaleTimeString()}
+          </div>
+        </div>
+        
+        {/* Tax Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="bg-white rounded-xl p-6 shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm">Service Tax</p>
+                <p className="text-2xl font-bold text-gray-900">${totalServiceTax.toLocaleString()}</p>
+                <p className="text-xs text-gray-500">18% on bookings</p>
+              </div>
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <Wallet className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl p-6 shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm">Income Tax</p>
+                <p className="text-2xl font-bold text-gray-900">${totalIncomeTax.toLocaleString()}</p>
+                <p className="text-xs text-gray-500">10% on revenue</p>
+              </div>
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <Receipt className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl p-6 shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm">Company Payroll Tax</p>
+                <p className="text-2xl font-bold text-gray-900">${(totalPayrollTax + totalVehicleTax).toLocaleString()}</p>
+                <p className="text-xs text-gray-500">8% company pays for staff</p>
+              </div>
+              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                <Briefcase className="w-6 h-6 text-orange-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl p-6 shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-600 text-sm">Net After Tax</p>
+                <p className="text-2xl font-bold text-gray-900">${netIncomeAfterTax.toLocaleString()}</p>
+                <p className="text-xs text-gray-500">After all taxes</p>
+              </div>
+              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tax Overview Chart */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">Real-Time Tax Overview</h3>
+              <p className="text-sm text-gray-600">Live tax calculations from bookings, salaries, and vehicle expenses</p>
+            </div>
+            <div className="text-sm text-gray-500">
+              Total Records: {allTaxRecords.length}
+            </div>
+          </div>
+          {taxData.length > 0 ? (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={taxData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip formatter={(value, name) => {
+                    const labels = { tax: 'Income Tax', income: 'Income', payroll: 'Payroll Tax' };
+                    return [`$${value.toLocaleString()}`, labels[name] || name];
+                  }} />
+                  <Bar dataKey="income" fill="#10B981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="tax" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="payroll" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-gray-500">
+              <p>No tax data available yet</p>
+            </div>
+          )}
+          <div className="flex justify-center gap-6 mt-4">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+              <span className="text-sm text-gray-600">Income</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-red-500"></div>
+              <span className="text-sm text-gray-600">Income Tax</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <span className="text-sm text-gray-600">Payroll Tax</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Real-Time Tax Records */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-gray-900">Live Tax Records</h3>
+            <div className="flex items-center gap-3">
+              {/* Search Bar */}
+              <div className="relative">
+                <input
+                  value={taxSearchQuery}
+                  onChange={(e) => setTaxSearchQuery(e.target.value)}
+                  placeholder="Search tax records..."
+                  className="w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-all duration-200"
+                />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Search className="h-4 w-4 text-gray-400" />
+                </div>
+              </div>
+              {/* Download Button */}
+              <button 
+                onClick={downloadTaxPDF}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Download Tax Report
+              </button>
+            </div>
+          </div>
+          <div className="space-y-4 max-h-96 overflow-y-auto">
+            {filteredTaxRecords.length > 0 ? filteredTaxRecords.map((record) => (
+              <div key={`${record.type}-${record.id}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    record.type === 'Booking Tax' ? 'bg-green-100' : 
+                    record.type === 'Salary Tax' ? 'bg-blue-100' : 'bg-purple-100'
+                  }`}>
+                    {record.type === 'Booking Tax' ? (
+                      <Plane className="w-5 h-5 text-green-600" />
+                    ) : record.type === 'Salary Tax' ? (
+                      <Briefcase className="w-5 h-5 text-blue-600" />
+                    ) : (
+                      <Bus className="w-5 h-5 text-purple-600" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">{record.name}</p>
+                    <p className="text-sm text-gray-500">
+                      {record.type} • {record.date}
+                      {record.customer && ` • ${record.customer}`}
+                      {record.employeeType && ` • ${record.employeeType}`}
+                      {record.category && ` • ${record.category}`}
+                    </p>
+                    <div className="text-xs text-gray-400 mt-1">
+                      {record.type === 'Booking Tax' ? (
+                        <>Service Tax: ${record.serviceTax.toFixed(2)} | Income Tax: ${record.incomeTax.toFixed(2)}</>
+                      ) : (
+                        <>Company Payroll Tax: ${record.payrollTax.toFixed(2)} (8% company pays)</>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-gray-900">${record.amount.toLocaleString()}</p>
+                  <p className="text-sm font-medium text-red-600">Tax: ${record.totalTax.toFixed(2)}</p>
+                  <p className="text-xs text-green-600">{record.status}</p>
+                </div>
+              </div>
+            )) : (
+              <div className="text-center py-8 text-gray-500">
+                <Receipt className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p>{taxSearchQuery.trim() ? "No tax records match your search" : "No tax records found"}</p>
+                <p className="text-sm">
+                  {taxSearchQuery.trim() 
+                    ? "Try adjusting your search terms" 
+                    : "Tax records will appear as bookings and payroll are processed"
+                  }
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Tax Compliance Dashboard */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border">
+          <h2 className="text-xl font-bold text-gray-900 mb-6">Tax Compliance Dashboard</h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-green-600 text-sm font-medium">Booking Taxes</p>
+                  <p className="text-xl font-bold text-green-700">${totalBookingTax.toFixed(2)}</p>
+                  <p className="text-xs text-green-600">calculated</p>
+                </div>
+                <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                  <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-blue-600 text-sm font-medium">Company Payroll Taxes</p>
+                  <p className="text-xl font-bold text-blue-700">${(totalPayrollTax + totalVehicleTax).toFixed(2)}</p>
+                  <p className="text-xs text-blue-600">company pays</p>
+                </div>
+                <Briefcase className="w-8 h-8 text-blue-500" />
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-r from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-purple-600 text-sm font-medium">Total Tax Liability</p>
+                  <p className="text-xl font-bold text-purple-700">${totalTaxLiability.toFixed(2)}</p>
+                </div>
+                <Receipt className="w-8 h-8 text-purple-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -1765,6 +2460,7 @@ export default function SalariesList() {
           {activeTab === "dashboard" && renderDashboard()}
           {activeTab === "income" && renderIncome()}
           {activeTab === "payroll" && renderPayroll()}
+          {activeTab === "tax" && renderTax()}
         </div>
         {/* Modals */}
         <EditExpenseModal />

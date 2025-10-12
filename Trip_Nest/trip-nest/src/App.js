@@ -61,6 +61,7 @@ import AdminBookingHub from "./Pages/Admin/BookingManager/BookingHub";
 import ViewBookingsAdminPage from "./Pages/Admin/BookingManager/ViewBookingsAdmin";
 import OffersList from "./Pages/Admin/MarkertingManager/OffersList";
 import OfferDetail from "./Pages/Admin/MarkertingManager/OffersDetail";
+import OffersEdit from "./Pages/Admin/MarkertingManager/OffersEdit";
 
 
 
@@ -157,7 +158,8 @@ export default function App() {
               <Route path="booking-hub" element={<AdminBookingHub />} />
               <Route path="view-bookings/:id" element={<ViewBookingsAdminPage />} />
               <Route path="offers" element={<OffersList />} />
-              <Route path="/admin/offers/:id" element={<OfferDetail />} />
+              <Route path="offers/:id" element={<OfferDetail />} />
+              <Route path="offers/:id/edit" element={<OffersEdit />} />
             </Route>
           </Route>
 

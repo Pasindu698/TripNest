@@ -51,6 +51,8 @@ export default function BookingPage() {
         }
     };
 
+    //card componet(each package)
+    
     const Card = ({ p }) => {
         const cover = resolveImg(p?.imageUrls?.[0] || p?.image || "");
         const price =
@@ -64,6 +66,7 @@ export default function BookingPage() {
             className="block focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 rounded-2xl"
         >
             <article className="mt-5 card-appear relative rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl">
+           
             {/* Image (taller) */}
             <div className="relative h-60 overflow-hidden">
                 {cover ? (
@@ -108,7 +111,7 @@ export default function BookingPage() {
         "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=800&q=80",
     ];
 
-    // Live filtered items
+    // search
     const filteredItems = useMemo(() => {
         const q = query.trim().toLowerCase();
         if (!q) return items;
@@ -166,6 +169,7 @@ export default function BookingPage() {
                 </h2>
 
                 {/* Center: Search */}
+
                 <form
                 role="search"
                 onSubmit={(e) => e.preventDefault()}
@@ -210,6 +214,7 @@ export default function BookingPage() {
                 </form>
 
                 {/* Right: Customize button */}
+                
                 <div className="flex md:justify-end">
                 <Link
                     to="/custom-request-view"

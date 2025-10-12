@@ -1,4 +1,4 @@
-//combination of customize and booking packages
+//combination of customize package and booking package(frist view of admin side)
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 // import CustomeBookDetails from "./CustomeBookDetails";
@@ -31,11 +31,13 @@ const money = (n) =>
     const [pkgErr, setPkgErr] = useState("");
 
     // --- fetch custom bookings (uses /custom-packages) ---
+   
     useEffect(() => {
         let live = true;
         (async () => {
         setCustomLoading(true);
         setCustomErr("");
+      
         try {
             // same endpoint your CustomeBookDetails page uses
             const r = await fetch(`${apiBase}/custom-packages`, { credentials: "include" }); // :contentReference[oaicite:2]{index=2}
@@ -61,6 +63,7 @@ const money = (n) =>
         (async () => {
         setPkgLoading(true);
         setPkgErr("");
+      
         try {
             // same pattern your AdminBookingsPage uses (switch to /bookings/mine if needed)
             const r = await fetch(`${apiBase}/bookings?all=1`, { credentials: "include" }); // :contentReference[oaicite:3]{index=3}
@@ -83,24 +86,6 @@ const money = (n) =>
         <div className="min-h-screen bg-white text-gray-900">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-8">
 
-            {/* Custom Bookings (grid) */}
-            {/* <h2 className="text-2xl font-extrabold tracking-tight mb-4">Custom Bookings</h2>
-            {customErr && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{customErr}</div>}
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {customLoading
-                ? Array.from({ length: 4 }).map((_, i) => <CustomSkeleton key={i} />)
-                : customs.length === 0
-                ? <li className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                    <p className="text-lg font-semibold text-slate-800">No custom bookings</p>
-                    <p className="mt-1 text-sm text-slate-600">Submissions will appear here.</p>
-                    </li>
-                : customs.map((it) => (
-                    <li key={it._id}><CustomCard req={it} /></li>
-                    ))
-            }
-            </ul> */}
-
-            {/* <CustomeBookDetails/> */}
 
             {/* Spacer */}
             <div className="h-10" />
@@ -126,41 +111,7 @@ const money = (n) =>
     );
     }
 
-    /* ------------------- Custom bookings (card grid) ------------------- */
-    // function CustomCard({ req }) {
-    // const { _id, fullName, country, travellers, preferredDates, createdAt } = req || {};
-    // return (
-    //     <Link
-    //     to={`/custom-bookings/${_id}`}
-    //     className="group relative block rounded-xl bg-white border border-slate-200 shadow-sm transition hover:shadow-md hover:-translate-y-0.5"
-    //     >
-    //     {/* Blue accent bar (like your existing cards) */}
-    //     <div className="absolute left-0 top-0 h-full w-1.5 rounded-l-xl bg-gradient-to-b from-blue-600 to-blue-400" />
-
-    //     <div className="pl-5 pr-5 pt-5 pb-4">
-    //         <h3 className="text-[17px] font-semibold tracking-tight text-slate-800 line-clamp-1">
-    //         {fullName || "—"}
-    //         </h3>
-
-    //         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-    //         <Pill>{country || "Unknown country"}</Pill>
-    //         <Pill>{travellers ? `${travellers} traveller${travellers > 1 ? "s" : ""}` : "—"}</Pill>
-    //         </div>
-
-    //         <div className="mt-3 text-sm text-slate-700">
-    //         {fmtRange(preferredDates?.start, preferredDates?.end) || "Dates pending"}
-    //         </div>
-
-    //         <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-    //         <span>Created {fmtDate(createdAt) || "—"}</span>
-    //         <span className="inline-flex items-center gap-1 text-blue-700 group-hover:underline">
-    //             View details →
-    //         </span>
-    //         </div>
-    //     </div>
-    //     </Link>
-    // );
-    // }
+    
     function PackageSkeleton() {
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 animate-pulse">

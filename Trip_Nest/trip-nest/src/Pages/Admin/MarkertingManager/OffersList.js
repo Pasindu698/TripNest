@@ -125,6 +125,13 @@ export default function OffersList() {
                             View
                         </Link>
 
+                        <Link
+                            to={`/admin/offers/${o._id}/edit`}
+                            className="rounded-full border border-blue-600 text-blue-600 px-3 py-1 text-sm hover:bg-blue-50 transition"
+                        >
+                            Edit
+                        </Link>
+
                         <button
                             type="button"
                             onClick={() => handleDelete(o._id)}

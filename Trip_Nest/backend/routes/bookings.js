@@ -11,6 +11,7 @@ router.get("/all", requireAuth, bookingsController.listAllBookings);
 router.get("/user/:id", requireAuth, bookingsController.getUserBookings);
 router.get("/:id", requireAuth, bookingsController.getBooking);
 router.patch("/:id", requireAuth, bookingsController.updateBooking);
+router.patch("/:id/assignment", requireAuth, bookingsController.updateAssignment);
 router.delete("/:id", requireAuth, bookingsController.deleteBooking);
 
 module.exports = router;

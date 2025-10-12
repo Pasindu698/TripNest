@@ -94,7 +94,54 @@ exports.updateAssignment = async (req, res) => {
     }
 };
 
-//delete
+// update custom package (PUT - full update)
+exports.updateCustomPackage = async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid id" });
+        const doc = await CustomPackage.findById(req.params.id);
+        if (!doc) return res.status(404).json({ error: "Not found" });
+        
+        const { fullName, email, phone, country, travellers, preferredDates, durationDays, destinations } = req.body;
+        
+        if (fullName !== undefined) doc.fullName = fullName.trim();
+        if (email !== undefined) doc.email = email.trim();
+        if (phone !== undefined) doc.phone = normalizePhone(phone);
+        if (country !== undefined) doc.country = country.trim();
+        if (travellers !== undefined) doc.travellers = Number(travellers);
+        if (preferredDates !== undefined) doc.preferredDates = preferredDates;
+        if (durationDays !== undefined) doc.durationDays = Number(durationDays);
+        if (destinations !== undefined) doc.destinations = destinations.trim();
+        
+        await doc.save();
+        res.json(doc.toObject());
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to update" });
+    }
+};
+
+// update status (approve)
+exports.updateStatus = async (req, res) => {
+    try {
+        const { status } = req.body;
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid id" });
+        const doc = await CustomPackage.findById(req.params.id);
+        if (!doc) return res.status(404).json({ error: "Not found" });
+        
+        const validStatuses = ["pending", "approved", "assigned", "confirmed", "completed", "cancelled"];
+        if (status && validStatuses.includes(status)) {
+            doc.status = status;
+        }
+        await doc.save();
+        res.json(doc.toObject());
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to update status" });
+    }
+};
+
+//delete package
+
 exports.deleteCustomPackage = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid id" });

@@ -1,3 +1,5 @@
+//payment page
+
 // src/Pages/Customer/CheckoutConfirm.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams, Link } from "react-router-dom";
@@ -22,14 +24,16 @@ const loadDraft = () => {
     /* ---------------- Small helpers ---------------- */
     const DIGITS = (s) => String(s || "").replace(/\D/g, "");
 
-    function formatPan16(d) {
     // group as 4-4-4-4 visually
+
+    function formatPan16(d) {
     const g = DIGITS(d).slice(0, 16);
     return g.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
     }
 
-    function parseExpiry(v) {
     // returns {mm, yy, year, okBasic}
+
+    function parseExpiry(v) {
     const clean = v.replace(/[^\d/]/g, "");
     if (!/^\d{2}\/\d{2}$/.test(clean)) return { okBasic: false };
     const [mmStr, yyStr] = clean.split("/");
@@ -39,8 +43,9 @@ const loadDraft = () => {
     return { mm, yy, year, okBasic: mm >= 1 && mm <= 12 };
     }
 
+    // expiry of card: current month (inclusive) .. current month + 10 years (inclusive)
+
     function isExpiryInAllowedWindow(mm, year, now = new Date()) {
-    // Allowed: current month (inclusive) .. current month + 10 years (inclusive)
     const curY = now.getFullYear();
     const curM = now.getMonth() + 1; // 1..12
     const maxY = curY + 10;
@@ -54,7 +59,7 @@ const loadDraft = () => {
     return true;
     }
 
-    /* ---------------- Component ---------------- */
+    /* Component */
     export default function CheckoutConfirm() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -78,7 +83,7 @@ const loadDraft = () => {
 
     // card form
     const [card, setCard] = useState({
-        name: "",         // no validation now (per your request)
+        name: "",         
         number: "",       // digits only, 16
         expiry: "",       // MM/YY with window rules
         cvc: "",          // 3 or 4 digits

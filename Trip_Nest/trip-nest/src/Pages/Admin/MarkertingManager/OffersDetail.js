@@ -149,32 +149,6 @@ export default function OfferDetail() {
                 </div>
             </div>
             </div>
-
-            <div className="mt-6">
-            <h2 className="text-lg font-semibold">Packages using this offer</h2>
-            {pkgs.length === 0 ? (
-                <div className="mt-3 text-gray-600">No packages currently assigned.</div>
-            ) : (
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {pkgs.map((p) => (
-                    <li key={p._id} className="rounded-xl border p-4">
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-sm text-gray-600">
-                        Base price: ${Number(p.price || 0).toFixed(2)} • Discount: {offer.discountPercent}%
-                    </div>
-                    <div className="mt-2">
-                        <Link
-                        to={`/admin/package-details/${p._id}`}
-                        className="rounded-full border px-3 py-1 text-xs hover:bg-gray-100"
-                        >
-                        View package
-                        </Link>
-                    </div>
-                    </li>
-                ))}
-                </ul>
-            )}
-            </div>
         </div>
         </div>
     );

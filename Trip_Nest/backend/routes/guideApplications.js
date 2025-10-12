@@ -9,4 +9,8 @@ router.get("/:id", guideApplicationsController.getGuideApplication);
 router.put("/:id", guideApplicationsController.upload.single("profilePhoto"), guideApplicationsController.updateGuideApplication);
 router.delete("/:id", guideApplicationsController.deleteGuideApplication);
 
+// New approval routes
+router.patch("/:id/approve", guideApplicationsController.approveGuideApplication);
+router.patch("/:id/reject", guideApplicationsController.rejectGuideApplication);
+
 module.exports = router;

@@ -49,8 +49,15 @@ export default function AddOffers() {
         if (form.startDate && form.endDate && form.endDate < form.startDate) {
         next.endDate = "End date cannot be before start date";
         }
-        const d = Number(form.discountPercent);
-        if (Number.isNaN(d) || d < 0 || d > 100) next.discountPercent = "0–100";
+        // Strict validation for discount percentage
+        if (form.discountPercent === "" || form.discountPercent === null || form.discountPercent === undefined) {
+            next.discountPercent = "Required";
+        } else {
+            const d = Number(form.discountPercent);
+            if (Number.isNaN(d) || !Number.isInteger(d) || d < 1 || d > 100) {
+                next.discountPercent = "Must be a whole number between 1 and 100";
+            }
+        }
         setErrors(next);
         return Object.keys(next).length === 0;
     };
@@ -151,13 +158,29 @@ export default function AddOffers() {
                 {errors.endDate ? <p className="text-sm text-red-600 mt-1">{errors.endDate}</p> : null}
                 </div>
                 <div>
-                <label className="block text-sm font-medium">Promotion discount (%)</label>
+                <label className="block text-sm font-medium">Promotion discount (%) <span className="text-red-500">*</span></label>
                 <input
                     type="number"
-                    min={0}
+                    min={1}
                     max={100}
+                    step={1}
+                    required
                     value={form.discountPercent}
-                    onChange={(e) => setField("discountPercent", e.target.value)}
+                    onChange={(e) => {
+                        const value = e.target.value;
+                        // Only allow numbers 1-100
+                        if (value === "" || (Number(value) >= 1 && Number(value) <= 100)) {
+                            setField("discountPercent", value);
+                            // Clear errors when valid input is entered
+                            if (value !== "" && Number(value) >= 1 && Number(value) <= 100) {
+                                setErrors(prev => ({ ...prev, discountPercent: undefined }));
+                            }
+                        }
+                    }}
+                    onBlur={() => {
+                        // Validate on blur to show errors
+                        validate();
+                    }}
                     className={`mt-1 w-full rounded-lg border px-3 py-2 ${errors.discountPercent ? "border-red-500" : "border-gray-300"}`}
                     placeholder="e.g. 15"
                 />

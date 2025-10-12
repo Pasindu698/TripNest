@@ -14,12 +14,14 @@ exports.createBooking = async (req, res, next) => {
         if (!Types.ObjectId.isValid(packageId)) {
             return res.status(400).json({ error: "Invalid packageId" });
         }
+
         const pkg = await Package.findById(packageId).lean();
         if (!pkg) return res.status(404).json({ error: "Package not found" });
         const q = Number(qty || 0);
         if (!Number.isFinite(q) || q < 1) {
             return res.status(400).json({ error: "Invalid qty" });
         }
+
         if (q > Number(pkg.maxTourist || 10)) {
             return res.status(400).json({ error: "Quantity exceeds package limit" });
         }
@@ -208,6 +210,7 @@ exports.updateBooking = async (req, res, next) => {
                 b.customer.requests = String(c.requests || "");
             }
         }
+        
         if (typeof body.qty !== "undefined") {
             const q = Number(body.qty);
             if (!Number.isFinite(q) || q < 1) {

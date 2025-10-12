@@ -166,27 +166,56 @@ export default function AddOffers() {
             </div>
 
             <div>
-                <label className="block text-sm font-medium">Assign to packages</label>
-                <select
-                multiple
-                size={6}
-                disabled={loadingPkgs}
-                value={form.packageIds}
-                onChange={(e) =>
-                    setField(
-                    "packageIds",
-                    Array.from(e.target.selectedOptions).map((o) => o.value)
-                    )
-                }
-                className="mt-1 w-full rounded-lg border px-3 py-2"
-                >
-                {packages.map((p) => (
-                    <option key={p._id} value={p._id}>
-                    {p.name} {typeof p.effectivePrice === "number" ? `— $${p.effectivePrice.toFixed(2)}` : ""}
-                    </option>
-                ))}
-                </select>
-                <p className="text-xs text-gray-500 mt-1">Hold Ctrl/Cmd to select multiple.</p>
+                <label className="block text-sm font-medium mb-3">Assign to packages</label>
+                {loadingPkgs ? (
+                    <div className="text-gray-500 text-sm">Loading packages...</div>
+                ) : packages.length === 0 ? (
+                    <div className="text-gray-500 text-sm">No packages available</div>
+                ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto border rounded-lg p-3">
+                        {packages.map((p) => {
+                            const isChecked = form.packageIds.includes(p._id);
+                            return (
+                                <label
+                                    key={p._id}
+                                    className={`flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                                        isChecked 
+                                            ? 'border-blue-500 bg-blue-50' 
+                                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                    }`}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            setField(
+                                                "packageIds",
+                                                checked
+                                                    ? [...form.packageIds, p._id]
+                                                    : form.packageIds.filter((id) => id !== p._id)
+                                            );
+                                        }}
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500"
+                                    />
+                                    <div className="flex-1">
+                                        <div className="font-medium text-gray-900">{p.name}</div>
+                                        {typeof p.price === "number" && (
+                                            <div className="text-sm text-gray-600 mt-1">
+                                                Base price: ${p.price.toFixed(2)}
+                                            </div>
+                                        )}
+                                    </div>
+                                </label>
+                            );
+                        })}
+                    </div>
+                )}
+                <p className="text-xs text-gray-500 mt-2">
+                    {form.packageIds.length > 0 
+                        ? `${form.packageIds.length} package${form.packageIds.length > 1 ? 's' : ''} selected`
+                        : 'Select packages to apply this offer'}
+                </p>
             </div>
 
             <div className="flex justify-end gap-2">

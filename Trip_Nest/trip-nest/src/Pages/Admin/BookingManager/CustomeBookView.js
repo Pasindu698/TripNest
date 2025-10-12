@@ -170,12 +170,35 @@ export default function CustomBookView() {
         if (!r.ok) throw new Error(data?.error || "Failed to approve");
         setDoc(data); // will now show approved and hide buttons
         setStatusMsg("Approved.");
+        
+        // Send WhatsApp message after approval
+        if (data.phone && data.fullName) {
+            sendWhatsAppMessage(data.phone, data.fullName, 'approved');
+        }
         } catch (e) {
         setStatusMsg(e.message || "Failed to approve.");
         } finally {
         setStatusSaving(false);
         setTimeout(() => setStatusMsg(""), 2500);
         }
+    }
+    
+    // Function to send WhatsApp message
+    function sendWhatsAppMessage(phone, name, type) {
+        // Remove any non-digit characters from phone
+        const cleanPhone = phone.replace(/\D/g, '');
+        
+        // Create message based on type
+        let message = '';
+        if (type === 'approved') {
+            message = `Hello ${name}! 🎉\n\nGreat news! Your custom package request has been *APPROVED* by TripNest.\n\nOur team will assign a tour guide and vehicle for your trip shortly. You'll receive another notification once everything is confirmed.\n\nThank you for choosing TripNest!\n\n- TripNest Team`;
+        } else if (type === 'rejected') {
+            message = `Hello ${name},\n\nThank you for your interest in TripNest. Unfortunately, your custom package request has been *REJECTED*.\n\nThis could be due to limited availability or capacity constraints. We encourage you to browse our pre-designed packages or submit a new request.\n\nWe apologize for any inconvenience.\n\n- TripNest Team`;
+        }
+        
+        // Open WhatsApp with pre-filled message
+        const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
     }
 
 //update status to "approved"
@@ -184,6 +207,12 @@ export default function CustomBookView() {
         if (!id) return;
         const yes = window.confirm("Reject this request and delete it permanently?");
         if (!yes) return;
+        
+        // Send WhatsApp message before deleting
+        if (doc?.phone && doc?.fullName) {
+            sendWhatsAppMessage(doc.phone, doc.fullName, 'rejected');
+        }
+        
         try {
         setStatusSaving(true);
         setStatusMsg("");

@@ -1,3 +1,5 @@
+//package details(increase no of person)
+
 // src/Pages/Customer/BookingDetail.js
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -132,7 +134,8 @@ export default function BookingDetail() {
             </button>
             </div>
 
-            {/* Main content */}
+            {/*left section(gallery+description)*/}
+
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left: gallery */}
             <div className="lg:col-span-2 space-y-6">
@@ -201,14 +204,7 @@ export default function BookingDetail() {
                     <span className="text-gray-600">Max Tourist Allowed</span>
                     <span className="font-medium">{max}</span>
                     </div>
-                    {/* <div className="flex justify-between">
-                    <span className="text-gray-600">Start Date</span>
-                    <span className="font-medium">{fmtDate(pkg.startDate)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                    <span className="text-gray-600">End Date</span>
-                    <span className="font-medium">{fmtDate(pkg.endDate)}</span>
-                    </div> */}
+                    
                     <div className="flex justify-between">
                     <span className="text-gray-600">Airport Pickup</span>
                     <span className="font-medium">{pkg.guide || "—"}</span>
@@ -219,8 +215,10 @@ export default function BookingDetail() {
                     </div>
                 </div>
 
-                 {/* increase no of tourist */}       
+                 {/* increase and decrease no of tourist */}
+
                 {/* Qty + price */}
+                
                 <div className="mt-6 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                     <button
@@ -231,7 +229,8 @@ export default function BookingDetail() {
                         –
                     </button>
 
-                    {/* quantity logic */}
+                    {/* quantity selector logic */}
+
                     <div className="min-w-[2ch] text-xl font-medium text-center">{qty}</div>
                     <button
                         onClick={() => setQty((q) => Math.min(max, q + 1))}

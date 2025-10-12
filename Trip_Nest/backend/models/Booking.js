@@ -45,20 +45,27 @@ const CustomerSchema = new mongoose.Schema({
     imageUrls:  [String],
     }, { _id: false });
 
+    //structure of booking info
     const BookingSchema = new mongoose.Schema({
     // ⬇️ NEW: who made the booking
     user:    { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
 
     package: { type: mongoose.Schema.Types.ObjectId, ref: "Package", required: true },
 
-    // ⬇️ NEW: snapshot for faster reads (optional but recommended)
+    // ⬇️ NEW: snapshot for faster reads 
     packageSnapshot: PackageSnapshotSchema,
 
     qty:     { type: Number, min: 1, required: true },
     customer: CustomerSchema,
     pricing:  PricingSchema,
     payment:  PaymentSchema,
-    status:   { type: String, enum: ["created","confirmed","cancelled"], default: "created" }
+    status:   { type: String, enum: ["created","confirmed","cancelled"], default: "created" },
+    
+    // Assignment fields
+    assignedGuideId: { type: mongoose.Schema.Types.ObjectId, ref: "GuideApplication", default: null },
+    assignedVehicleIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Vehicle" }],
+    assignmentNotes: { type: String, default: "" },
+    assignedAt: { type: Date, default: null }
     }, { timestamps: true });
 
 module.exports = mongoose.model("Booking", BookingSchema);

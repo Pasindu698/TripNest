@@ -25,9 +25,9 @@ const preferredDatesSchema = new mongoose.Schema(
         },
        
         country: { type: String, required: true, trim: true },
-       
+        
         travellers: { type: Number, required: true, min: 1 },
-       
+        
         preferredDates: {
         type: preferredDatesSchema,
         required: true,
@@ -40,7 +40,9 @@ const preferredDatesSchema = new mongoose.Schema(
             message: "Dates must not be in the past and end >= start",
         },
         },
+       
         destinations: { type: String, required: true, trim: true, maxlength: 500 },
+       
         durationDays: { type: Number, required: true, min: 1 },
 
         // 🔵 NEW: assignment fields
@@ -50,8 +52,8 @@ const preferredDatesSchema = new mongoose.Schema(
         // optional simple status
         status: {
         type: String,
-        enum: ["new", "assigned", "confirmed", "completed", "cancelled"],
-        default: "new",
+        enum: ["pending", "approved", "assigned", "confirmed", "completed", "cancelled"],
+        default: "pending",
         },
         assignmentNotes: { type: String, default: "" },
         assignedAt: { type: Date, default: null },

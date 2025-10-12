@@ -33,6 +33,9 @@ export default function PackageDetail() {
 
     const apiBase = process.env.REACT_APP_API_URL || "http://localhost:4000/api";
     const fileBase = apiBase.replace(/\/api\/?$/, "");
+    
+    // Get today's date in YYYY-MM-DD format
+    const today = useMemo(() => new Date().toISOString().split("T")[0], []);
 
     useEffect(() => {
         let live = true;
@@ -358,7 +361,7 @@ export default function PackageDetail() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className="text-sm text-gray-600">Name</label>
+                        <label className="text-sm text-gray-600">Package Name</label>
                         <input
                         className="mt-1 w-full rounded-xl border px-3 py-2"
                         value={form.name}
@@ -424,6 +427,7 @@ export default function PackageDetail() {
                         <label className="text-sm text-gray-600">Start Date</label>
                         <input
                         type="date"
+                        min={today}
                         className="mt-1 w-full rounded-xl border px-3 py-2"
                         value={form.startDate}
                         onChange={(e) =>
@@ -441,6 +445,7 @@ export default function PackageDetail() {
                         <label className="text-sm text-gray-600">End Date</label>
                         <input
                         type="date"
+                        min={form.startDate ? new Date(new Date(form.startDate).getTime() + 86400000).toISOString().split('T')[0] : today}
                         className="mt-1 w-full rounded-xl border px-3 py-2"
                         value={form.endDate}
                         onChange={(e) =>
@@ -457,11 +462,17 @@ export default function PackageDetail() {
                     <div>
                         <label className="text-sm text-gray-600">Contact (10 digits)</label>
                         <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         className="mt-1 w-full rounded-xl border px-3 py-2"
                         value={form.contact}
-                        onChange={(e) =>
-                            setForm((f) => ({ ...f, contact: e.target.value }))
-                        }
+                        onChange={(e) => {
+                            // Only allow digits, max 10
+                            const onlyDigits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                            setForm((f) => ({ ...f, contact: onlyDigits }));
+                        }}
+                        placeholder="0712345678"
                         />
                         {formErrors.contact && (
                         <p className="text-sm text-red-600 mt-1">

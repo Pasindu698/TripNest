@@ -156,7 +156,7 @@ exports.listGuideApplications = async (req, res) => {
 
         const [items, total] = await Promise.all([
             GuideApplication.find(filter)
-                .select("fullName email phone availabilityType createdAt profilePhotoUrl status experienceYears languages")
+                .select("fullName email phone availabilityType createdAt profilePhotoUrl languages")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(lim)

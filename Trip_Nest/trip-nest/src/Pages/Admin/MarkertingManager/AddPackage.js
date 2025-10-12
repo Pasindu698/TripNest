@@ -109,7 +109,7 @@ import { useNavigate } from "react-router-dom";
 
         if (!form.endDate) next.endDate = "End date is required";
         else if (form.endDate < today) next.endDate = "End date can't be in the past";
-        else if (form.startDate && form.endDate < form.startDate) next.endDate = "End date can't be before start date";
+        else if (form.startDate && form.endDate <= form.startDate) next.endDate = "End date must be at least one day after start date";
 
         // Contact number: digits only, max 10
         if (!form.contact) next.contact = "Contact number is required";
@@ -249,7 +249,7 @@ import { useNavigate } from "react-router-dom";
                 <input
                     type="date"
                     value={form.endDate}
-                    min={form.startDate || today}
+                    min={form.startDate ? new Date(new Date(form.startDate).getTime() + 86400000).toISOString().split('T')[0] : today}
                     onChange={(e) => setField("endDate", e.target.value)}
                     className={`w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 ${errors.endDate ? "border-red-500 focus:ring-red-500" : "focus:ring-sky-500"}`}
                     required

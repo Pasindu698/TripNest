@@ -6,6 +6,8 @@ const customPackagesController = require("../controllers/customPackagesControlle
 router.post("/", customPackagesController.createCustomPackage);
 router.get("/", customPackagesController.listCustomPackages);
 router.get("/:id", customPackagesController.getCustomPackage);
+router.put("/:id", customPackagesController.updateCustomPackage);
+router.patch("/:id", customPackagesController.updateStatus);
 router.patch("/:id/assignment", customPackagesController.updateAssignment);
 router.delete("/:id", customPackagesController.deleteCustomPackage);
 

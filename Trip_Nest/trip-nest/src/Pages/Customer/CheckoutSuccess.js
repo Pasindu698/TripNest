@@ -6,6 +6,53 @@ import { useSearchParams, useNavigate, Link } from "react-router-dom";
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 const onlyDigits = (s) => String(s || "").replace(/\D/g, "");
 
+// Phone validation rules per country
+const PHONE_RULES = {
+    LK: { localMin: 9, localMax: 9, placeholder: "07XXXXXXX" },
+    IN: { localMin: 10, localMax: 10, placeholder: "9XXXXXXXXX" },
+    US: { localMin: 10, localMax: 10, placeholder: "2015550123" },
+    CA: { localMin: 10, localMax: 10, placeholder: "4165550123" },
+    SG: { localMin: 8, localMax: 8, placeholder: "81234567" },
+    AE: { localMin: 9, localMax: 9, placeholder: "512345678" },
+    JP: { localMin: 10, localMax: 11, placeholder: "09012345678" },
+    CN: { localMin: 11, localMax: 11, placeholder: "13800138000" },
+    GB: { localMin: 10, localMax: 10, placeholder: "7400123456" },
+    AU: { localMin: 9, localMax: 9, placeholder: "412345678" },
+    DE: { localMin: 10, localMax: 11, placeholder: "15112345678" },
+    FR: { localMin: 9, localMax: 9, placeholder: "612345678" },
+    NZ: { localMin: 9, localMax: 10, placeholder: "211234567" },
+    MY: { localMin: 9, localMax: 10, placeholder: "123456789" },
+    TH: { localMin: 9, localMax: 9, placeholder: "812345678" },
+    ID: { localMin: 10, localMax: 12, placeholder: "8123456789" },
+};
+
+// Get phone rules for a country code
+function getPhoneRules(countryCode) {
+    const r = PHONE_RULES[countryCode];
+    if (r) return r;
+    return { localMin: 6, localMax: 15, placeholder: "Phone number" };
+}
+
+// Countries with dial codes
+const COUNTRIES_ALLOWED = [
+    { code: "LK", name: "Sri Lanka", dial: "+94" },
+    { code: "IN", name: "India", dial: "+91" },
+    { code: "US", name: "United States", dial: "+1" },
+    { code: "GB", name: "United Kingdom", dial: "+44" },
+    { code: "AU", name: "Australia", dial: "+61" },
+    { code: "AE", name: "United Arab Emirates", dial: "+971" },
+    { code: "SG", name: "Singapore", dial: "+65" },
+    { code: "DE", name: "Germany", dial: "+49" },
+    { code: "FR", name: "France", dial: "+33" },
+    { code: "CA", name: "Canada", dial: "+1" },
+    { code: "NZ", name: "New Zealand", dial: "+64" },
+    { code: "JP", name: "Japan", dial: "+81" },
+    { code: "CN", name: "China", dial: "+86" },
+    { code: "MY", name: "Malaysia", dial: "+60" },
+    { code: "TH", name: "Thailand", dial: "+66" },
+    { code: "ID", name: "Indonesia", dial: "+62" },
+];
+
 export default function CheckoutSuccess() {
     const [search] = useSearchParams();
     const navigate = useNavigate();
@@ -92,14 +139,19 @@ export default function CheckoutSuccess() {
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveErr, setSaveErr] = useState("");
-    const [form, setForm] = useState({ email: "", phone: "", requests: "" });
+    const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", phoneCode: "", country: "", requests: "" });
     const [ferr, setFerr] = useState({});
 
     const startEdit = () => {
         const c = booking?.customer || {};
+        const countryData = COUNTRIES_ALLOWED.find(ct => ct.code === c.country) || COUNTRIES_ALLOWED[0];
         setForm({
+        firstName: c.firstName || "",
+        lastName: c.lastName || "",
         email: c.email || "",
         phone: onlyDigits(c.phone || ""),
+        phoneCode: c.phoneCode || countryData.dial,
+        country: c.country || "LK",
         requests: c.requests || "",
         });
         setFerr({});
@@ -115,17 +167,39 @@ export default function CheckoutSuccess() {
 
     const validate = () => {
         const next = {};
+        
+        // Validate first name - no digits
+        if (!form.firstName.trim()) {
+            next.firstName = "First name is required";
+        } else if (/\d/.test(form.firstName)) {
+            next.firstName = "First name cannot contain digits";
+        }
+        
+        // Validate last name - no digits
+        if (!form.lastName.trim()) {
+            next.lastName = "Last name is required";
+        } else if (/\d/.test(form.lastName)) {
+            next.lastName = "Last name cannot contain digits";
+        }
+        
         const email = String(form.email || "").trim();
         if (!email.includes("@")) next.email = "Email must contain @";
         else if (!EMAIL_RX.test(email)) next.email = "Enter a valid email";
+        
+        if (!form.country) {
+            next.country = "Country is required";
+        }
 
-        const dialDigits = onlyDigits(booking?.customer?.phoneCode || "");
+        // Validate phone number based on country
+        const rules = getPhoneRules(form.country || 'LK');
         const phoneDigits = onlyDigits(form.phone);
-        const e164Len = dialDigits.length + phoneDigits.length;
         if (phoneDigits.length === 0) {
-        next.phone = "Phone number is required";
-        } else if (e164Len < 6 || e164Len > 15) {
-        next.phone = "Enter a valid phone number (6–15 digits incl. country code)";
+            next.phone = "Phone number is required";
+        } else if (phoneDigits.length < rules.localMin || phoneDigits.length > rules.localMax) {
+            const range = rules.localMin === rules.localMax
+                ? `${rules.localMax} digits`
+                : `${rules.localMin}-${rules.localMax} digits`;
+            next.phone = `Enter a valid ${range} number for ${COUNTRIES_ALLOWED.find(c => c.code === form.country)?.name || 'selected country'}`;
         }
         return next;
     };
@@ -141,8 +215,12 @@ export default function CheckoutSuccess() {
 
         const payload = {
             customer: {
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
             email: form.email.trim(),
             phone: onlyDigits(form.phone),
+            phoneCode: form.phoneCode,
+            country: form.country,
             requests: form.requests,
             },
         };
@@ -497,6 +575,38 @@ export default function CheckoutSuccess() {
                         </div>
                     ) : null}
 
+                    {/* First Name */}
+                    <div>
+                        <label className="block text-sm text-gray-700 mb-1">First Name</label>
+                        <input
+                        value={form.firstName}
+                        onChange={(e) => {
+                            const value = e.target.value.replace(/[0-9]/g, ''); // Remove digits
+                            setForm((f) => ({ ...f, firstName: value }));
+                            setFerr((er) => ({ ...er, firstName: "" }));
+                        }}
+                        className="w-full border rounded-lg px-3 py-2 text-sm"
+                        placeholder="John"
+                        />
+                        {ferr.firstName ? <p className="text-sm text-red-600 mt-1">{ferr.firstName}</p> : null}
+                    </div>
+
+                    {/* Last Name */}
+                    <div>
+                        <label className="block text-sm text-gray-700 mb-1">Last Name</label>
+                        <input
+                        value={form.lastName}
+                        onChange={(e) => {
+                            const value = e.target.value.replace(/[0-9]/g, ''); // Remove digits
+                            setForm((f) => ({ ...f, lastName: value }));
+                            setFerr((er) => ({ ...er, lastName: "" }));
+                        }}
+                        className="w-full border rounded-lg px-3 py-2 text-sm"
+                        placeholder="Doe"
+                        />
+                        {ferr.lastName ? <p className="text-sm text-red-600 mt-1">{ferr.lastName}</p> : null}
+                    </div>
+
                     {/* Email */}
                     <div>
                         <label className="block text-sm text-gray-700 mb-1">Email</label>
@@ -512,35 +622,73 @@ export default function CheckoutSuccess() {
                         {ferr.email ? <p className="text-sm text-red-600 mt-1">{ferr.email}</p> : null}
                     </div>
 
-                    {/* Phone (dial code read-only, number editable) */}
+                    {/* Country */}
                     <div>
-                        <label className="block text-sm text-gray-700 mb-1">Phone</label>
+                        <label className="block text-sm text-gray-700 mb-1">Country/Region</label>
+                        <select
+                        value={form.country || "LK"}
+                        onChange={(e) => {
+                            const code = e.target.value;
+                            const match = COUNTRIES_ALLOWED.find(c => c.code === code);
+                            const nextDial = match?.dial || form.phoneCode;
+                            const rules = getPhoneRules(code);
+                            // Trim phone number if it exceeds new country's max length
+                            const trimmedPhone = (form.phone || '').slice(0, rules.localMax);
+                            
+                            setForm((f) => ({ ...f, country: code, phoneCode: nextDial, phone: trimmedPhone }));
+                            setFerr((er) => ({ ...er, country: "" }));
+                        }}
+                        className="w-full border rounded-lg px-3 py-2 text-sm"
+                        >
+                        {COUNTRIES_ALLOWED.map((c) => (
+                            <option key={c.code} value={c.code}>{c.name}</option>
+                        ))}
+                        </select>
+                        {ferr.country ? <p className="text-sm text-red-600 mt-1">{ferr.country}</p> : null}
+                    </div>
+
+                    {/* Phone with editable country code */}
+                    <div>
+                        <label className="block text-sm text-gray-700 mb-1">Phone Number</label>
                         <div className="flex gap-2">
-                        <input
-                            value={booking?.customer?.phoneCode || ""}
-                            readOnly
-                            className="w-28 border rounded-lg px-3 py-2 text-sm bg-gray-50"
+                        <select
+                            value={form.phoneCode || "+94"}
+                            onChange={(e) => {
+                                const newPhoneCode = e.target.value;
+                                const newCountry = COUNTRIES_ALLOWED.find(c => c.dial === newPhoneCode);
+                                const rules = getPhoneRules(newCountry?.code || 'LK');
+                                // Trim phone number if it exceeds new country's max length
+                                const trimmedPhone = (form.phone || '').slice(0, rules.localMax);
+                                setForm((f) => ({ ...f, phoneCode: newPhoneCode, country: newCountry?.code || f.country, phone: trimmedPhone }));
+                                setFerr((er) => ({ ...er, phone: "" }));
+                            }}
+                            className="border rounded-lg px-3 py-2 text-sm w-32"
                             title="Dialing code"
-                        />
+                        >
+                            {COUNTRIES_ALLOWED.map(c => (
+                                <option key={c.code} value={c.dial}>
+                                    {c.code} {c.dial}
+                                </option>
+                            ))}
+                        </select>
                         <input
                             value={form.phone}
                             onChange={(e) => {
+                            const rules = getPhoneRules(form.country || 'LK');
                             const digits = onlyDigits(e.target.value);
-                            // Freeze at E.164 total 15 digits (minus dial)
-                            const dialDigits = onlyDigits(booking?.customer?.phoneCode || "");
-                            const maxLocal = Math.max(0, 15 - dialDigits.length);
-                            const clipped = digits.slice(0, maxLocal);
+                            const clipped = digits.slice(0, rules.localMax);
                             setForm((f) => ({ ...f, phone: clipped }));
                             setFerr((er) => ({ ...er, phone: "" }));
                             }}
                             inputMode="numeric"
+                            maxLength={getPhoneRules(form.country || 'LK').localMax}
                             className="flex-1 border rounded-lg px-3 py-2 text-sm"
-                            placeholder="Phone number"
+                            placeholder={getPhoneRules(form.country || 'LK').placeholder}
                         />
                         </div>
                         {ferr.phone ? <p className="text-sm text-red-600 mt-1">{ferr.phone}</p> : null}
                         <p className="text-xs text-gray-500 mt-1">
-                        Stored as E.164: {booking?.customer?.phoneCode || ""} {form.phone}
+                        {form.phoneCode || ""} {form.phone}
                         </p>
                     </div>
 

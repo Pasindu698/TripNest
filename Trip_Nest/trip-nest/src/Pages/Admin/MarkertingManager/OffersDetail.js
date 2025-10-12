@@ -98,28 +98,54 @@ export default function OfferDetail() {
             </Link>
             </div>
 
-            <div className="mt-4 rounded-2xl border p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1">
-                <div className="text-gray-700">{offer.description || "—"}</div>
-                <div className="text-sm text-gray-600">
-                    {fmt(offer.startDate)} → {fmt(offer.endDate)}
-                </div>
-                <div className="text-sm text-gray-700">{offer.discountPercent}% OFF</div>
-                </div>
-                <div className="text-right">
-                <div
-                    className={`inline-block rounded-full px-3 py-1 text-xs border ${
-                    active ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-gray-50 text-gray-700 border-gray-200"
-                    }`}
-                >
-                    {active ? "Active" : "Inactive"}
-                </div>
-                {left != null && (
-                    <div className="text-xs text-gray-500 mt-1">
-                    {left === 0 ? "Ended" : left === 1 ? "Ends today" : `Ends in ${left}d`}
+            <div className="mt-6 rounded-2xl border-2 border-gray-200 bg-gradient-to-br from-white to-gray-50 shadow-lg p-8">
+            <div className="flex flex-wrap items-start justify-between gap-6">
+                <div className="flex-1 space-y-4">
+                    {/* Description */}
+                    <div>
+                        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Description</h3>
+                        <p className="text-lg text-gray-800 leading-relaxed">{offer.description || "No description provided"}</p>
                     </div>
-                )}
+
+                    {/* Dates */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Start Date</h3>
+                            <p className="text-base font-medium text-gray-800">{fmt(offer.startDate)}</p>
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">End Date</h3>
+                            <p className="text-base font-medium text-gray-800">{fmt(offer.endDate)}</p>
+                        </div>
+                    </div>
+
+                    {/* Discount */}
+                    <div>
+                        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Discount</h3>
+                        <p className="text-3xl font-bold text-emerald-600">{offer.discountPercent}% OFF</p>
+                    </div>
+                </div>
+
+                {/* Status Badge */}
+                <div className="flex flex-col items-end gap-3">
+                    <div
+                        className={`inline-block rounded-full px-6 py-3 text-base font-semibold border-2 ${
+                        active 
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-emerald-100 shadow-md" 
+                            : "bg-gray-50 text-gray-700 border-gray-300"
+                        }`}
+                    >
+                        {active ? "✓ Active" : "○ Inactive"}
+                    </div>
+                    {left != null && (
+                        <div className={`text-sm font-medium px-4 py-2 rounded-lg ${
+                            left === 0 ? "bg-red-50 text-red-700" : 
+                            left <= 3 ? "bg-orange-50 text-orange-700" : 
+                            "bg-blue-50 text-blue-700"
+                        }`}>
+                            {left === 0 ? "Ended" : left === 1 ? "Ends today" : `${left} days remaining`}
+                        </div>
+                    )}
                 </div>
             </div>
             </div>

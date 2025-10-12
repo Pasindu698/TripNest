@@ -2,6 +2,53 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+// Phone validation rules per country
+const PHONE_RULES = {
+    LK: { localMin: 9, localMax: 9, placeholder: "07XXXXXXX" },
+    IN: { localMin: 10, localMax: 10, placeholder: "9XXXXXXXXX" },
+    US: { localMin: 10, localMax: 10, placeholder: "2015550123" },
+    CA: { localMin: 10, localMax: 10, placeholder: "4165550123" },
+    SG: { localMin: 8, localMax: 8, placeholder: "81234567" },
+    AE: { localMin: 9, localMax: 9, placeholder: "512345678" },
+    JP: { localMin: 10, localMax: 11, placeholder: "09012345678" },
+    CN: { localMin: 11, localMax: 11, placeholder: "13800138000" },
+    GB: { localMin: 10, localMax: 10, placeholder: "7400123456" },
+    AU: { localMin: 9, localMax: 9, placeholder: "412345678" },
+    DE: { localMin: 10, localMax: 11, placeholder: "15112345678" },
+    FR: { localMin: 9, localMax: 9, placeholder: "612345678" },
+    NZ: { localMin: 9, localMax: 10, placeholder: "211234567" },
+    MY: { localMin: 9, localMax: 10, placeholder: "123456789" },
+    TH: { localMin: 9, localMax: 9, placeholder: "812345678" },
+    ID: { localMin: 10, localMax: 12, placeholder: "8123456789" },
+};
+
+// Countries with dial codes
+const COUNTRIES_ALLOWED = [
+    { code: "LK", name: "Sri Lanka", dial: "+94" },
+    { code: "IN", name: "India", dial: "+91" },
+    { code: "US", name: "United States", dial: "+1" },
+    { code: "GB", name: "United Kingdom", dial: "+44" },
+    { code: "AU", name: "Australia", dial: "+61" },
+    { code: "AE", name: "United Arab Emirates", dial: "+971" },
+    { code: "SG", name: "Singapore", dial: "+65" },
+    { code: "DE", name: "Germany", dial: "+49" },
+    { code: "FR", name: "France", dial: "+33" },
+    { code: "CA", name: "Canada", dial: "+1" },
+    { code: "NZ", name: "New Zealand", dial: "+64" },
+    { code: "JP", name: "Japan", dial: "+81" },
+    { code: "CN", name: "China", dial: "+86" },
+    { code: "MY", name: "Malaysia", dial: "+60" },
+    { code: "TH", name: "Thailand", dial: "+66" },
+    { code: "ID", name: "Indonesia", dial: "+62" },
+];
+
+// Get phone rules for a country code
+function getPhoneRules(countryCode) {
+    const r = PHONE_RULES[countryCode];
+    if (r) return r;
+    return { localMin: 6, localMax: 15, placeholder: "Phone number" };
+}
+
 export default function CustomRequestDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -17,6 +64,9 @@ export default function CustomRequestDetails() {
     const [isEditing, setIsEditing] = useState(false);
     const [editForm, setEditForm] = useState({});
     const [updating, setUpdating] = useState(false);
+
+    // Get today's date in YYYY-MM-DD format
+    const todayStr = new Date().toISOString().split('T')[0];
 
     //Fetch request details
 
@@ -47,11 +97,13 @@ export default function CustomRequestDetails() {
 
     // Start editing
     function startEdit() {
+        const countryData = COUNTRIES_ALLOWED.find(c => c.code === data.country) || COUNTRIES_ALLOWED[0];
         setEditForm({
             fullName: data.fullName || "",
             email: data.email || "",
             phone: data.phone || "",
-            country: data.country || "",
+            country: data.country || "LK",
+            phoneCode: countryData.dial,
             travellers: data.travellers || 1,
             startDate: toDateInput(data?.preferredDates?.start),
             endDate: toDateInput(data?.preferredDates?.end),
@@ -67,8 +119,46 @@ export default function CustomRequestDetails() {
         setEditForm({});
     }
 
+    // Validation helper
+    function validateForm() {
+        // Validate name - no digits allowed
+        if (/\d/.test(editForm.fullName)) {
+            alert("Name cannot contain digits");
+            return false;
+        }
+
+        if (!editForm.fullName.trim()) {
+            alert("Name is required");
+            return false;
+        }
+
+        // Validate email - must contain @ and .
+        const email = editForm.email.trim();
+        if (!email) {
+            alert("Email is required");
+            return false;
+        }
+        if (!email.includes('@')) {
+            alert("Email must contain @");
+            return false;
+        }
+        if (!email.includes('.')) {
+            alert("Email must contain a dot (.)");
+            return false;
+        }
+        // Additional email validation
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            alert("Please enter a valid email address");
+            return false;
+        }
+
+        return true;
+    }
+
     // Update handler
     async function handleUpdate() {
+        if (!validateForm()) return;
+
         try {
             setUpdating(true);
             const payload = {
@@ -199,19 +289,89 @@ export default function CustomRequestDetails() {
             <div className="mt-6 space-y-4 rounded-xl border p-5">
             <div>
                 <label className="block text-sm font-medium mb-1">Name</label>
-                <input type="text" value={editForm.fullName || ""} onChange={(e) => setEditForm({...editForm, fullName: e.target.value})} className="w-full rounded border px-3 py-2" />
+                <input 
+                    type="text" 
+                    value={editForm.fullName || ""} 
+                    onChange={(e) => {
+                        const value = e.target.value.replace(/[0-9]/g, ''); // Remove any digits
+                        setEditForm({...editForm, fullName: value});
+                    }} 
+                    className="w-full rounded border px-3 py-2" 
+                    placeholder="Enter name (letters only)"
+                />
             </div>
             <div>
                 <label className="block text-sm font-medium mb-1">Email</label>
-                <input type="email" value={editForm.email || ""} onChange={(e) => setEditForm({...editForm, email: e.target.value})} className="w-full rounded border px-3 py-2" />
+                <input 
+                    type="email" 
+                    value={editForm.email || ""} 
+                    onChange={(e) => setEditForm({...editForm, email: e.target.value})} 
+                    className="w-full rounded border px-3 py-2" 
+                    placeholder="example@domain.com"
+                />
             </div>
             <div>
-                <label className="block text-sm font-medium mb-1">Phone</label>
-                <input type="text" value={editForm.phone || ""} onChange={(e) => setEditForm({...editForm, phone: e.target.value})} className="w-full rounded border px-3 py-2" />
+                <label className="block text-sm font-medium mb-1">Country/Region</label>
+                <select
+                    value={editForm.country || "LK"}
+                    onChange={(e) => {
+                        const code = e.target.value;
+                        const match = COUNTRIES_ALLOWED.find(c => c.code === code);
+                        const nextDial = match?.dial || editForm.phoneCode;
+                        const rules = getPhoneRules(code);
+                        const clipped = (editForm.phone || '').slice(0, rules.localMax);
+                        
+                        setEditForm({
+                            ...editForm,
+                            country: code,
+                            phoneCode: nextDial,
+                            phone: clipped,
+                        });
+                    }}
+                    className="w-full rounded border px-3 py-2"
+                >
+                    {COUNTRIES_ALLOWED.map((c) => (
+                        <option key={c.code} value={c.code}>{c.name}</option>
+                    ))}
+                </select>
             </div>
             <div>
-                <label className="block text-sm font-medium mb-1">Country</label>
-                <input type="text" value={editForm.country || ""} onChange={(e) => setEditForm({...editForm, country: e.target.value})} className="w-full rounded border px-3 py-2" />
+                <label className="block text-sm font-medium mb-1">Phone Number</label>
+                <div className="flex gap-2">
+                    <select
+                        value={editForm.phoneCode || "+94"}
+                        onChange={(e) => {
+                            const newPhoneCode = e.target.value;
+                            const newCountry = COUNTRIES_ALLOWED.find(c => c.dial === newPhoneCode);
+                            const rules = getPhoneRules(newCountry?.code || 'LK');
+                            // Trim phone number if it exceeds new country's max length
+                            const trimmedPhone = (editForm.phone || '').slice(0, rules.localMax);
+                            setEditForm({...editForm, phoneCode: newPhoneCode, country: newCountry?.code || 'LK', phone: trimmedPhone});
+                        }}
+                        className="border rounded px-3 py-2 w-32"
+                        title="Dialing code"
+                    >
+                        {COUNTRIES_ALLOWED.map(c => (
+                            <option key={c.code} value={c.dial}>
+                                {c.code} {c.dial}
+                            </option>
+                        ))}
+                    </select>
+                    <input 
+                        type="text" 
+                        inputMode="tel"
+                        value={editForm.phone || ""} 
+                        onChange={(e) => {
+                            const rules = getPhoneRules(editForm.country || 'LK');
+                            const value = e.target.value.replace(/[^0-9]/g, ''); // Only digits
+                            const clipped = value.slice(0, rules.localMax); // Limit to max length
+                            setEditForm({...editForm, phone: clipped});
+                        }}
+                        maxLength={getPhoneRules(editForm.country || 'LK').localMax}
+                        className="flex-1 border rounded px-3 py-2" 
+                        placeholder={getPhoneRules(editForm.country || 'LK').placeholder}
+                    />
+                </div>
             </div>
             <div>
                 <label className="block text-sm font-medium mb-1">Travellers</label>
@@ -220,11 +380,30 @@ export default function CustomRequestDetails() {
             <div className="grid grid-cols-2 gap-4">
                 <div>
                     <label className="block text-sm font-medium mb-1">Start Date</label>
-                    <input type="date" value={editForm.startDate || ""} onChange={(e) => setEditForm({...editForm, startDate: e.target.value})} className="w-full rounded border px-3 py-2" />
+                    <input 
+                        type="date" 
+                        value={editForm.startDate || ""} 
+                        min={todayStr}
+                        onChange={(e) => {
+                            const newStartDate = e.target.value;
+                            setEditForm({...editForm, startDate: newStartDate});
+                            // If end date is before new start date, clear it
+                            if (editForm.endDate && new Date(editForm.endDate) < new Date(newStartDate)) {
+                                setEditForm(prev => ({...prev, startDate: newStartDate, endDate: ""}));
+                            }
+                        }} 
+                        className="w-full rounded border px-3 py-2" 
+                    />
                 </div>
                 <div>
                     <label className="block text-sm font-medium mb-1">End Date</label>
-                    <input type="date" value={editForm.endDate || ""} onChange={(e) => setEditForm({...editForm, endDate: e.target.value})} className="w-full rounded border px-3 py-2" />
+                    <input 
+                        type="date" 
+                        value={editForm.endDate || ""} 
+                        min={editForm.startDate ? new Date(new Date(editForm.startDate).getTime() + 86400000).toISOString().split('T')[0] : todayStr}
+                        onChange={(e) => setEditForm({...editForm, endDate: e.target.value})} 
+                        className="w-full rounded border px-3 py-2" 
+                    />
                 </div>
             </div>
             <div>

@@ -69,8 +69,8 @@ function Header({ q, setQ, onSubmit }) {
       "
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* 3-column grid: left logo, centered nav, right search */}
-        <div className="grid grid-cols-[auto,1fr,auto] items-center gap-4 h-16">
+        {/* 2-column grid: left logo, centered nav */}
+        <div className="grid grid-cols-[auto,1fr] items-center gap-4 h-16">
           {/* Left: Logo */}
           <button
             onClick={() => navigate("/home")}
@@ -97,41 +97,6 @@ function Header({ q, setQ, onSubmit }) {
             ))}
           </nav>
 
-          {/* Right: SEARCH BAR */}
-          <form
-            onSubmit={onSubmit}
-            className="justify-self-end flex items-center gap-2 rounded-full border border-gray-300 px-4 py-2 w-full max-w-md print:hidden"
-            role="search"
-          >
-            <span className="inline-block text-gray-500" aria-hidden="true">
-              🔎
-            </span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search"
-              className="w-full bg-transparent focus:outline-none"
-              aria-label="Search packages"
-            />
-            {q ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQ("");
-                  navigate("/booking");
-                }}
-                className="text-gray-500 hover:text-gray-700"
-                aria-label="Clear search"
-                title="Clear"
-              >
-                ×
-              </button>
-            ) : null}
-            <button type="submit" className="sr-only">
-              Search
-            </button>
-          </form>
         </div>
       </div>
     </header>

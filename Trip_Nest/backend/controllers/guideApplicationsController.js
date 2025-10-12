@@ -1,3 +1,4 @@
+// controllers/guideApplicationsController.js
 const path = require("path");
 const fs = require("fs");
 const multer = require("multer");
@@ -119,6 +120,8 @@ exports.createGuideApplication = async (req, res) => {
             guideLicenseNo: String(f.guideLicenseNo || "").trim(),
             emergencyContactName: String(f.emergencyContactName).trim(),
             emergencyContactPhone: emergencyPhone,
+            // Default status is "pending"
+            status: "pending"
         });
         res.status(201).json({ id: doc._id.toString() });
     } catch (err) {
@@ -129,19 +132,28 @@ exports.createGuideApplication = async (req, res) => {
 
 exports.listGuideApplications = async (req, res) => {
     try {
-        const { q = "", page = "1", limit = "18" } = req.query;
+        const { q = "", page = "1", limit = "18", status } = req.query;
         const lim = Math.min(Math.max(parseInt(limit, 10) || 18, 1), 100);
         const pg = Math.max(parseInt(page, 10) || 1, 1);
         const skip = (pg - 1) * lim;
-        const filter = q
-            ? {
-                  $or: [
-                      { fullName: { $regex: q, $options: "i" } },
-                      { languages: { $regex: q, $options: "i" } },
-                      { guideLicenseNo: { $regex: q, $options: "i" } },
-                  ],
-              }
-            : {};
+        
+        // Build filter
+        const filter = {};
+        
+        // Search filter
+        if (q) {
+            filter.$or = [
+                { fullName: { $regex: q, $options: "i" } },
+                { languages: { $regex: q, $options: "i" } },
+                { guideLicenseNo: { $regex: q, $options: "i" } },
+            ];
+        }
+        
+        // Status filter
+        if (status && ["pending", "approved", "rejected"].includes(status)) {
+            filter.status = status;
+        }
+
         const [items, total] = await Promise.all([
             GuideApplication.find(filter)
                 .select("fullName email phone availabilityType createdAt profilePhotoUrl languages")
@@ -288,5 +300,71 @@ exports.deleteGuideApplication = async (req, res) => {
     } catch (err) {
         console.error("Delete guide application failed:", err);
         return res.status(500).json({ error: "Server error" });
+    }
+};
+
+// New function: Approve guide application
+exports.approveGuideApplication = async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ error: "Invalid application ID" });
+        }
+
+        const application = await GuideApplication.findById(id);
+        if (!application) {
+            return res.status(404).json({ error: "Application not found" });
+        }
+
+        // Update status to approved and set approval timestamp
+        const updatedApplication = await GuideApplication.findByIdAndUpdate(
+            id,
+            { 
+                status: "approved",
+                approvedAt: new Date(),
+                // If you have user authentication, you can set approvedBy: req.user._id
+            },
+            { new: true }
+        );
+
+        res.json({ 
+            message: "Application approved successfully",
+            application: updatedApplication 
+        });
+    } catch (err) {
+        console.error("Approve guide application failed:", err);
+        res.status(500).json({ error: "Server error" });
+    }
+};
+
+// New function: Reject guide application
+exports.rejectGuideApplication = async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ error: "Invalid application ID" });
+        }
+
+        const application = await GuideApplication.findById(id);
+        if (!application) {
+            return res.status(404).json({ error: "Application not found" });
+        }
+
+        // Update status to rejected
+        const updatedApplication = await GuideApplication.findByIdAndUpdate(
+            id,
+            { status: "rejected" },
+            { new: true }
+        );
+
+        res.json({ 
+            message: "Application rejected successfully",
+            application: updatedApplication 
+        });
+    } catch (err) {
+        console.error("Reject guide application failed:", err);
+        res.status(500).json({ error: "Server error" });
     }
 };

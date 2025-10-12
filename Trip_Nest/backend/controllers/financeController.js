@@ -38,11 +38,22 @@ exports.summary = async (req, res) => {
     const from = startOfDay(fromParam);
     const to = endOfDay(toParam);
 
-    // Income: sum booking.pricing.total for confirmed bookings
-    const incomeAgg = await Booking.aggregate([
-      { $match: { status: "confirmed", createdAt: { $gte: from, $lte: to } } },
-      { $group: { _id: null, total: { $sum: "$pricing.total" } } },
-    ]);
+    // Income: sum booking.pricing.total for all bookings
+    // If requesting all-time data (from 1970), calculate from ALL bookings regardless of date or status
+    let incomeAgg;
+    if (fromParam.getFullYear() <= 1970) {
+      // All-time calculation - include ALL bookings regardless of date or status
+      incomeAgg = await Booking.aggregate([
+        { $match: {} }, // No filtering - include ALL bookings
+        { $group: { _id: null, total: { $sum: "$pricing.total" } } },
+      ]);
+    } else {
+      // Date-filtered calculation for specific periods (still filter by confirmed for regular reports)
+      incomeAgg = await Booking.aggregate([
+        { $match: { status: "confirmed", createdAt: { $gte: from, $lte: to } } },
+        { $group: { _id: null, total: { $sum: "$pricing.total" } } },
+      ]);
+    }
     const totalIncome = incomeAgg[0]?.total || 0;
 
     // Expense: sum of monthly salary amounts whose effective range overlaps [from, to]
@@ -62,11 +73,22 @@ exports.summary = async (req, res) => {
       days.push(new Date(d));
     }
 
-    const dailyIncomeAgg = await Booking.aggregate([
-      { $match: { status: "confirmed", createdAt: { $gte: from, $lte: to } } },
-      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, amount: { $sum: "$pricing.total" } } },
-      { $sort: { _id: 1 } },
-    ]);
+    let dailyIncomeAgg;
+    if (fromParam.getFullYear() <= 1970) {
+      // All-time calculation - get ALL bookings grouped by date
+      dailyIncomeAgg = await Booking.aggregate([
+        { $match: {} }, // No filtering - include ALL bookings
+        { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, amount: { $sum: "$pricing.total" } } },
+        { $sort: { _id: 1 } },
+      ]);
+    } else {
+      // Date-filtered calculation
+      dailyIncomeAgg = await Booking.aggregate([
+        { $match: { status: "confirmed", createdAt: { $gte: from, $lte: to } } },
+        { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, amount: { $sum: "$pricing.total" } } },
+        { $sort: { _id: 1 } },
+      ]);
+    }
     const incomeMap = new Map(dailyIncomeAgg.map(r => [r._id, r.amount]));
 
     const incomeSeries = days.map(d => {

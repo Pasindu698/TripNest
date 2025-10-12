@@ -194,25 +194,25 @@ export default function GuideApplicationDetail() {
         }
     };
 
-    const handleDelete = async () => {
-        if (!window.confirm("Delete this application? This cannot be undone.")) return;
-        try {
-        const resp = await fetch(`${base}/guide-applications/${id}`, {
-            method: "DELETE",
-            credentials: "include",
-        });
-        const json = await resp.json();
-        if (!resp.ok) {
-            alert(json?.error || "Delete failed");
-            return;
-        }
-        alert("This application has been rejected ✅");
-        navigate("/admin/guide-applications", { replace: true });
-        } catch (e) {
-        console.error(e);
-        alert("Network error");
-        }
-    };
+    // const handleDelete = async () => {
+    //     if (!window.confirm("Delete this application? This cannot be undone.")) return;
+    //     try {
+    //     const resp = await fetch(`${base}/guide-applications/${id}`, {
+    //         method: "DELETE",
+    //         credentials: "include",
+    //     });
+    //     const json = await resp.json();
+    //     if (!resp.ok) {
+    //         alert(json?.error || "Delete failed");
+    //         return;
+    //     }
+    //     alert("This application has been rejected ✅");
+    //     navigate("/admin/guide-applications", { replace: true });
+    //     } catch (e) {
+    //     console.error(e);
+    //     alert("Network error");
+    //     }
+    // };
 
     // ---------- Render ----------
     if (loading) return <div className="p-8">Loading…</div>;
@@ -227,18 +227,12 @@ export default function GuideApplicationDetail() {
             <div className="flex gap-3 ml-auto justify-end">
                 {!isEditing && (
                 <>
-                    <button
+                    {/* <button
                     onClick={() => setIsEditing(true)}
                     className="rounded-full border px-4 py-2 text-sm hover:bg-gray-900 hover:text-white"
                     >
                     Edit
-                    </button>
-                    <button
-                    onClick={handleDelete}
-                    className="rounded-full border px-4 py-2 text-sm hover:bg-red-600 hover:text-white border-red-600 text-red-700"
-                    >
-                    Reject
-                    </button>
+                    </button> */}
                 </>
                 )}
                 <Link

@@ -38,7 +38,7 @@ export default function GuideList() {
         return s;
     }
 
-    // Fetch list
+    // Fetch list - REMOVED status filter to show all guides
     useEffect(() => {
         let live = true;
         setLoading(true);
@@ -46,6 +46,7 @@ export default function GuideList() {
         url.searchParams.set("q", q.trim());
         url.searchParams.set("page", String(page));
         url.searchParams.set("limit", "12");
+        // Removed status parameter to get ALL applications
 
         fetch(url, { credentials: "include" })
         .then(async (r) => {
@@ -89,6 +90,31 @@ export default function GuideList() {
         const initials = getInitials(g.fullName);
         const src = toAbsUrl(g.profilePhotoUrl);
 
+        // Status badge with different colors
+        const getStatusBadge = (status) => {
+            switch (status) {
+                case 'approved':
+                    return (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-200">
+                            Approved
+                        </span>
+                    );
+                case 'rejected':
+                    return (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">
+                            Rejected
+                        </span>
+                    );
+                case 'pending':
+                default:
+                    return (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">
+                            Pending
+                        </span>
+                    );
+            }
+        };
+
         return (
         <article className="relative rounded-xl border border-gray-200 bg-white shadow-sm p-4 flex gap-4">
             {/* Avatar */}
@@ -115,12 +141,25 @@ export default function GuideList() {
             <div className="flex-1 min-w-0 pr-24">
             <div className="flex items-center gap-2">
                 <h3 className="text-lg font-semibold truncate">{g.fullName || "—"}</h3>
-                <span className="text-[11px] px-2 py-0.5 rounded-full border border-gray-300 capitalize">
-                {g.availabilityType || "—"}
-                </span>
+                {getStatusBadge(g.status)}
             </div>
             <div className="mt-1 text-sm text-gray-600 truncate">{g.email || "—"}</div>
             <div className="text-sm text-gray-600">{formatPhone(g.phone) || "—"}</div>
+            <div className="mt-1 flex items-center gap-2">
+                <span className="text-[11px] px-2 py-0.5 rounded-full border border-gray-300 capitalize">
+                {g.availabilityType || "—"}
+                </span>
+                {g.experienceYears && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full border border-blue-300 bg-blue-50">
+                        {g.experienceYears} yrs exp
+                    </span>
+                )}
+            </div>
+            {g.languages && g.languages.length > 0 && (
+                <div className="mt-1 text-xs text-gray-500">
+                    Languages: {g.languages.join(", ")}
+                </div>
+            )}
             </div>
 
             {/* Actions */}
@@ -155,7 +194,7 @@ export default function GuideList() {
             </div>
 
             {/* Grid */}
-            <h3 className="mt-8 text-sm font-semibold tracking-wide">Guides</h3>
+            <h3 className="mt-8 text-sm font-semibold tracking-wide">All Tour Guides</h3>
             {loading ? (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from({ length: 9 }).map((_, i) => (

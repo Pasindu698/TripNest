@@ -39,6 +39,15 @@ const GuideApplicationSchema = new mongoose.Schema(
     guideLicenseNo: { type: String, default: "", trim: true },
     emergencyContactName: { type: String, required: true, trim: true },
     emergencyContactPhone: { type: String, required: true },
+
+    // Approval Status
+    status: { 
+        type: String, 
+        enum: ["pending", "approved", "rejected"], 
+        default: "pending" 
+    },
+    approvedAt: { type: Date, default: null },
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null }
     },
     { timestamps: true }
 );

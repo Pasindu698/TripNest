@@ -34,7 +34,6 @@
 - Interactive financial dashboards with charts
 
 ### 📋 **Booking System**
-- Complete booking workflow with checkout
 - Payment processing integration
 - Booking confirmation and management
 - Custom package booking requests

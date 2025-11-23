@@ -17,6 +17,8 @@ const payrollRoutes = require("./routes/payroll");
 const vehiclePayrollRoutes = require("./routes/vehiclePayroll");
 const financeRoutes = require("./routes/finance");
 const expenseRoutes = require("./routes/expenses");
+const vehicleOwnerRoutes = require("./routes/vehicleOwners");
+const vehicleSubmissionRoutes = require("./routes/vehicleSubmissions");
 
 
 const app = express();
@@ -46,6 +48,8 @@ app.use("/api/offers", require("./routes/offers"));
 app.use("/api", vehiclePayrollRoutes);
 app.use("/api/finance", financeRoutes);
 app.use("/api/expenses", expenseRoutes);
+app.use("/api/vehicle-owners", vehicleOwnerRoutes);
+app.use("/api/vehicle-submissions", vehicleSubmissionRoutes);
 
 // healthcheck
 app.get("/api/health", (_req, res) => res.json({ ok: true }));

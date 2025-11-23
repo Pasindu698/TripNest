@@ -47,7 +47,10 @@ function GoogleIcon() {
         try {
         const user = await login({ email, password });
         const from = location.state?.from?.pathname;
-        navigate(from || pickLandingPath(user?.roles || []), { replace: true });
+        
+        // Force redirect based on user role, ignoring any previous location
+        const redirectPath = pickLandingPath(user?.roles || []);
+        navigate(redirectPath, { replace: true });
         } catch (err) {
         setError(err?.response?.data?.message || "Login failed");
         } finally {

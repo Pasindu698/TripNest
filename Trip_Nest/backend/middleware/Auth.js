@@ -73,6 +73,9 @@ function signAccessToken(user) {
     }
     }
 
+    // Define admin roles constant
+    const ADMIN_ROLES = ["admin", "super_admin"];
+
     module.exports = {
     signAccessToken,
     sendAuthCookie,
@@ -80,5 +83,6 @@ function signAccessToken(user) {
     requireRole,
     requireApprovedProfile,
     requireApprovedProfile,
-    isAdmin
+    isAdmin,
+    ADMIN_ROLES
 };

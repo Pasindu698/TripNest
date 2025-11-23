@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { signup, login, me, logout } = require("../controllers/authController");
+const { signup, login, me, logout } = require("../controllers/AuthController");
 const { requireAuth } = require("../middleware/auth");
 
 // public

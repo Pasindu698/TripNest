@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import IMG1 from "../../Assets/TripLOGO.png";
 import SiteFooter from "../../components/SiteFooter";
+import { useAuth } from "../../features/auth/AuthContext";
 
 // src/layouts/CustomerLayout.js
 export default function CustomerLayout() {
@@ -44,14 +45,26 @@ export default function CustomerLayout() {
 
 function Header({ q, setQ, onSubmit }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const navItems = [
-    { to: "/home", label: "Home" },
-    { to: "/booking", label: "Packages" },
-    { to: "/guide-jobs", label: "Careers" },
-    { to: "/feedback", label: "Feedback" },
-    { to: "/user-profile", label: "Profile" },
-  ];
+  // Different navigation items based on user role
+  const getNavItems = () => {
+    if (user?.roles?.includes('vehicle_owner')) {
+      // No center navigation for vehicle owners (Profile is on the right)
+      return [];
+    }
+    
+    // Default navigation for other users
+    return [
+      { to: "/home", label: "Home" },
+      { to: "/booking", label: "Packages" },
+      { to: "/guide-jobs", label: "Careers" },
+      { to: "/feedback", label: "Feedback" },
+      { to: "/user-profile", label: "Profile" },
+    ];
+  };
+
+  const navItems = getNavItems();
 
   const baseLink =
     "relative px-1 py-1 text-black transition-colors outline-none " +
@@ -69,8 +82,12 @@ function Header({ q, setQ, onSubmit }) {
       "
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* 2-column grid: left logo, centered nav */}
-        <div className="grid grid-cols-[auto,1fr] items-center gap-4 h-16">
+        {/* 3-column grid: left logo, centered nav, right profile */}
+        <div className={`grid items-center gap-4 h-16 ${
+          user?.roles?.includes('vehicle_owner') 
+            ? 'grid-cols-[auto,1fr,auto]' 
+            : 'grid-cols-[auto,1fr]'
+        }`}>
           {/* Left: Logo */}
           <button
             onClick={() => navigate("/home")}
@@ -96,6 +113,22 @@ function Header({ q, setQ, onSubmit }) {
               </NavLink>
             ))}
           </nav>
+
+          {/* Right: Profile for vehicle owners */}
+          {user?.roles?.includes('vehicle_owner') && (
+            <div className="justify-self-end mr-16">
+              <NavLink
+                to="/user-profile"
+                className={({ isActive }) =>
+                  isActive
+                    ? `${baseLink} text-blue-600 after:scale-x-100`
+                    : baseLink
+                }
+              >
+                Profile
+              </NavLink>
+            </div>
+          )}
 
         </div>
       </div>

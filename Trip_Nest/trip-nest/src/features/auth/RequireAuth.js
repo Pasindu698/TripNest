@@ -10,7 +10,19 @@ export default function RequireAuth({ roles = [] }) {
     if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
 
     const hasRole = roles.length === 0 || roles.some(r => user.roles?.includes(r));
-    if (!hasRole) return <Navigate to="/unauthorized" replace />;
+    if (!hasRole) {
+        // If user doesn't have required role, redirect based on their actual role
+        const userRoles = user.roles || [];
+        if (userRoles.includes('admin')) {
+            return <Navigate to="/admin" replace />;
+        } else if (userRoles.includes('guide')) {
+            return <Navigate to="/guide/dashboard" replace />;
+        } else if (userRoles.includes('vehicle_owner')) {
+            return <Navigate to="/owner/dashboard" replace />;
+        } else {
+            return <Navigate to="/home" replace />;
+        }
+    }
 
     return <Outlet />;
 }

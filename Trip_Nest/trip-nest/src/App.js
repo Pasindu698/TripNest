@@ -28,6 +28,8 @@ import ViewGuideJobApplication from "./Pages/Customer/TourGuide/ViewJobApplicati
 import CustomizePackage from "./Pages/Customer/CustomizePackage";
 import CustomRequestBookView from "./Pages/Customer/Booking/CustomizeReqestList";
 import CustomRequestDetails from "./Pages/Customer/Booking/CustomReqeustDetail";
+import VehicleRegistrationForm from "./Pages/Customer/VehicleOwner/VehicleRegistrationForm";
+import VehicleOwnerDashboard from "./Pages/Customer/VehicleOwner/VehicleOwnerDashboard";
 
 
 
@@ -62,6 +64,8 @@ import ViewBookingsAdminPage from "./Pages/Admin/BookingManager/ViewBookingsAdmi
 import OffersList from "./Pages/Admin/MarkertingManager/OffersList";
 import OfferDetail from "./Pages/Admin/MarkertingManager/OffersDetail";
 import OffersEdit from "./Pages/Admin/MarkertingManager/OffersEdit";
+import VehicleOwnerApproval from "./Pages/Admin/Transport/VehicleOwnerApproval";
+import VehicleRequestsAdmin from "./Pages/Admin/Transport/VehicleRequestsAdmin";
 
 
 
@@ -83,7 +87,7 @@ export default function App() {
             <Route path="/public-feedback" element={<PublicFeedback />} />
           </Route>
 
-          {/* Customer/General protected */}
+          {/* Customer/General protected - but redirect admin users to admin dashboard */}
           <Route element={<RequireAuth roles={['customer','guide','vehicle_owner','admin']} />}>
             <Route element={<CustomerLayout />}>
               <Route path="/home" element={<CustomerHome />} />
@@ -114,7 +118,8 @@ export default function App() {
           {/* Vehicle Owner protected */}
           <Route element={<RequireAuth roles={['vehicle_owner']} />}>
             <Route element={<CustomerLayout />}>
-              <Route path="/owner/dashboard" element={<div className="p-6">Vehicle owner dashboard</div>} />
+              <Route path="/owner/dashboard" element={<VehicleOwnerDashboard />} />
+              <Route path="/vehicle-registration" element={<VehicleRegistrationForm />} />
             </Route>
           </Route>
 
@@ -160,6 +165,8 @@ export default function App() {
               <Route path="offers" element={<OffersList />} />
               <Route path="offers/:id" element={<OfferDetail />} />
               <Route path="offers/:id/edit" element={<OffersEdit />} />
+              <Route path="vehicle-owner-approvals" element={<VehicleOwnerApproval />} />
+              <Route path="vehicle-requests" element={<VehicleRequestsAdmin />} />
             </Route>
           </Route>
 

@@ -16,6 +16,8 @@ export function AuthProvider({ children }) {
     }, []);
 
     const login = async (payload) => {
+        // Clear any existing user state first
+        setUser(null);
         await api.post("/auth/login", payload);
         const { data } = await api.get("/auth/me");
         setUser(data.user);          // <-- critical
@@ -30,8 +32,14 @@ export function AuthProvider({ children }) {
     };
 
     const logout = async () => {
-        await api.post("/auth/logout");
-        setUser(null);
+        try {
+            await api.post("/auth/logout");
+        } catch (error) {
+            // Even if logout fails on server, clear local state
+            console.warn("Logout request failed:", error);
+        } finally {
+            setUser(null);
+        }
     };
 
     return (

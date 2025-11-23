@@ -80,6 +80,7 @@ function formatTel(s) {
     const [vLoading, setVLoading] = useState(true);
     const [vErr, setVErr] = useState("");
     const [vq, setVq] = useState("");
+    const [vehicleFilter, setVehicleFilter] = useState("all"); // all, approved, active
 
     // WhatsApp state
     const [showWhatsApp, setShowWhatsApp] = useState(false);
@@ -241,20 +242,32 @@ function formatTel(s) {
     }, [drivers, q, vehicleLabelMap]);
 
     const filteredVehicles = useMemo(() => {
+        let filtered = vehicles;
+        
+        // Apply status filter first
+        if (vehicleFilter === "approved") {
+            // All vehicles in the main collection are approved by admin
+            filtered = vehicles;
+        } else if (vehicleFilter === "active") {
+            filtered = vehicles.filter(v => v.currentCondition === "Good");
+        }
+        
+        // Then apply search filter
         const term = vq.trim().toLowerCase();
-        if (!term) return vehicles;
-        return vehicles.filter((v) => {
-        const driverName = driversMap[v.assignedDriverId] || "";
-        return (
-            (v.numberPlate || "").toLowerCase().includes(term) ||
-            (v.vehicleType || "").toLowerCase().includes(term) ||
-            (v.vehicleModel || "").toLowerCase().includes(term) ||
-            (v.manufacturer || "").toLowerCase().includes(term) ||
-            (v.currentCondition || "").toLowerCase().includes(term) ||
-            driverName.toLowerCase().includes(term)
-        );
+        if (!term) return filtered;
+        
+        return filtered.filter((v) => {
+            const driverName = driversMap[v.assignedDriverId] || "";
+            return (
+                (v.numberPlate || "").toLowerCase().includes(term) ||
+                (v.vehicleType || "").toLowerCase().includes(term) ||
+                (v.vehicleModel || "").toLowerCase().includes(term) ||
+                (v.manufacturer || "").toLowerCase().includes(term) ||
+                (v.currentCondition || "").toLowerCase().includes(term) ||
+                driverName.toLowerCase().includes(term)
+            );
         });
-    }, [vehicles, vq, driversMap]);
+    }, [vehicles, vq, driversMap, vehicleFilter]);
 
     /* ---------- Cards (blue-accent style) ---------- */
     const DriverCard = ({ d }) => {
@@ -331,14 +344,26 @@ function formatTel(s) {
 
     const VehicleCard = ({ v }) => {
         const driverName = driversMap[v.assignedDriverId] || "—";
+        const isApproved = true; // All vehicles in main collection are approved
+        const conditionColor = v.currentCondition === "Good" ? "text-green-600 bg-green-100" : 
+                              v.currentCondition === "Needs Repair" ? "text-yellow-600 bg-yellow-100" : 
+                              "text-red-600 bg-red-100";
+        
         return (
         <article className="group relative rounded-xl bg-white border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
             <div className="absolute left-0 top-0 h-full w-1.5 rounded-l-xl bg-gradient-to-b from-blue-600 to-blue-400" />
             <div className="pl-5 pr-5 pt-5 pb-4">
             <div className="flex items-center justify-between gap-4">
-                <h3 className="font-semibold text-slate-800 truncate">
-                {v.numberPlate || "—"}
-                </h3>
+                <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-slate-800 truncate">
+                    {v.numberPlate || "—"}
+                    </h3>
+                    {isApproved && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            ✓ Approved
+                        </span>
+                    )}
+                </div>
                 <span className="text-xs text-slate-500">
                 {v.createdAt ? new Date(v.createdAt).toLocaleDateString() : "—"}
                 </span>
@@ -361,8 +386,10 @@ function formatTel(s) {
                 </dd>
 
                 <dt className="text-slate-500">Condition</dt>
-                <dd className="font-medium text-slate-800">
-                {v.currentCondition || "—"}
+                <dd className="font-medium">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${conditionColor}`}>
+                        {v.currentCondition || "—"}
+                    </span>
                 </dd>
 
                 <dt className="text-slate-500">Driver</dt>
@@ -377,7 +404,7 @@ function formatTel(s) {
                 onClick={() => navigate(`/admin/vehicles-detail/${v._id}`)}
                 className="inline-flex items-center justify-center rounded-full border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-600 hover:text-white transition"
                 >
-                View
+                View Details
                 </button>
             </div>
             </div>
@@ -406,6 +433,18 @@ function formatTel(s) {
 
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                
+                {/* Vehicle Requests Button */}
+                <Link
+                    to="/admin/vehicle-requests"
+                    className="rounded-full bg-orange-500/90 text-white px-4 py-2 text-sm font-semibold border border-orange-500 hover:bg-orange-600 transition-colors flex items-center gap-2 shadow-lg"
+                    title="View Vehicle Requests"
+                >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Vehicle Requests
+                </Link>
+                
                 {/* WhatsApp Button - Opens directly to WhatsApp Web */}
                 <a
                     href="https://web.whatsapp.com/"
@@ -436,6 +475,11 @@ function formatTel(s) {
                 <Link to="/admin/vehicle-form">
                     <button className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white">
                     Add Vehicles
+                    </button>
+                </Link>
+                <Link to="/admin/vehicle-requests">
+                    <button className="rounded-full bg-white/90 text-blue-700 px-4 py-2 text-sm font-semibold border border-white hover:bg-white">
+                    Vehicle Requests
                     </button>
                 </Link>
                 </div>
@@ -478,15 +522,26 @@ function formatTel(s) {
 
             {/* Vehicles Section */}
             <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-slate-800">Vehicles</h2>
-            <div className="flex items-center gap-2 rounded-full bg-white/90 border border-white/60 px-4 py-2 w-full sm:w-[260px]">
-                <span className="inline-block text-gray-500">🔎</span>
-                <input
-                value={vq}
-                onChange={(e) => setVq(e.target.value)}
-                placeholder="Search vehicles…"
-                className="w-full bg-transparent focus:outline-none text-gray-800 placeholder:text-gray-500"
-                />
+            <h2 className="text-xl font-semibold text-slate-800">Approved Vehicles</h2>
+            <div className="flex items-center gap-3">
+                <select
+                    value={vehicleFilter}
+                    onChange={(e) => setVehicleFilter(e.target.value)}
+                    className="rounded-full bg-white/90 border border-white/60 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                    <option value="all">All Vehicles</option>
+                    <option value="approved">Approved Only</option>
+                    <option value="active">Active Only</option>
+                </select>
+                <div className="flex items-center gap-2 rounded-full bg-white/90 border border-white/60 px-4 py-2 w-full sm:w-[260px]">
+                    <span className="inline-block text-gray-500">🔎</span>
+                    <input
+                    value={vq}
+                    onChange={(e) => setVq(e.target.value)}
+                    placeholder="Search vehicles…"
+                    className="w-full bg-transparent focus:outline-none text-gray-800 placeholder:text-gray-500"
+                    />
+                </div>
             </div>
             </div>
 
@@ -501,7 +556,27 @@ function formatTel(s) {
             </div>
 
             {!vLoading && !filteredVehicles.length ? (
-            <div className="text-center text-slate-600 mt-10">No vehicles found.</div>
+            <div className="text-center text-slate-600 mt-10">
+                {vehicleFilter === "approved" ? (
+                    <div>
+                        <p className="text-lg font-medium mb-2">No approved vehicles found</p>
+                        <p className="text-sm">Vehicles will appear here once they are approved by admin.</p>
+                        <Link to="/admin/vehicle-requests" className="inline-block mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                            View Vehicle Requests
+                        </Link>
+                    </div>
+                ) : vehicleFilter === "active" ? (
+                    <div>
+                        <p className="text-lg font-medium mb-2">No active vehicles found</p>
+                        <p className="text-sm">Only vehicles in "Good" condition are shown.</p>
+                    </div>
+                ) : (
+                    <div>
+                        <p className="text-lg font-medium mb-2">No vehicles found</p>
+                        <p className="text-sm">Try adjusting your search or filter criteria.</p>
+                    </div>
+                )}
+            </div>
             ) : null}
         </div>
 

@@ -108,7 +108,13 @@ function Brand() {
         const { data } = await api.get("/auth/me");
         const user = data.user;
         localStorage.setItem("user", JSON.stringify(user));
-        navigate("/");
+        
+        // Redirect based on role
+        if (role === 'vehicle_owner') {
+            navigate("/vehicle-registration");
+        } else {
+            navigate("/");
+        }
         } catch (err) {
         setServerError(err?.response?.data?.message || "Signup failed");
         } finally {
